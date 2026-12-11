@@ -228,6 +228,15 @@ export async function setStalledDue(id: string, dueDate: YMD | null) {
     dueDate ? { dueDate } : { dueDate: deleteField() });
 }
 
+/** 返事待ちの依頼先・依頼内容・期限を直す（入力の打ち間違いを直せるようにする）。 */
+export async function editStalled(id: string, patch: { who: string; what: string; dueDate: YMD | null }) {
+  await updateDoc(doc(stalledCol(), id), {
+    who: patch.who,
+    what: patch.what,
+    dueDate: patch.dueDate ?? deleteField(),
+  });
+}
+
 /** 声をかけた。arrayUnion なので同じ日に何度押しても1件にしかならない。 */
 export async function nudge(id: string, today: YMD) {
   await updateDoc(doc(stalledCol(), id), { nudges: arrayUnion(today) });

@@ -7,7 +7,7 @@ import {
 import { eligibleRoutines, last30Days } from './lib/eligible';
 import { isManualOrder, isOpen, isStarted, sortTasks } from './lib/priority';
 import {
-  addStalled, addTask, clearFocus, clearTaskOrder, editTask, nudge, reopenStalled, reorderTasks,
+  addStalled, addTask, editStalled, clearFocus, clearTaskOrder, editTask, nudge, reopenStalled, reorderTasks,
   resolveStalled, restoreTask, setFocus, setStalledDue, setWorked, toggleCheck, unnudge,
   updateTask, useDayLog, useRecentLogs, useStalled, useTasks, useYesterdayLog,
 } from './lib/store';
@@ -452,6 +452,7 @@ function Cockpit({ user }: { user: User }) {
             onReopen={(id) => reopenStalled(id)}
             onResolve={(id, outcome: Stalled['outcome']) => resolveStalled(id, today, outcome)}
             onDue={(id, dueDate) => setStalledDue(id, dueDate)}
+            onEdit={(id, patch) => editStalled(id, patch)}
             onAdd={(who, what, dueDate) =>
               addStalled({ who, what, dueDate, requestedAt: today, nudges: [] })}
           /></div>

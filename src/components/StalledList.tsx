@@ -15,6 +15,7 @@ interface Props {
   onReopen: (id: string) => void;
   onAdd: (who: string, what: string, dueDate?: YMD) => void;
   onDue: (id: string, dueDate: YMD | null) => void;
+  onEdit: (id: string, patch: { who: string; what: string; dueDate: YMD | null }) => void;
 }
 
 const VISIBLE = 3;
@@ -74,6 +75,11 @@ export default function StalledList(p: Props) {
   const [newDue, setNewDue] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  // 行全体の編集（依頼先・依頼内容・期限）。期限だけの編集とは別に持つ。
+  const [fixing, setFixing] = useState<string | null>(null);
+  const [fWho, setFWho] = useState('');
+  const [fWhat, setFWhat] = useState('');
+  const [fDue, setFDue] = useState('');
 
   const open = sortOpen(p.rows.filter((r) => !r.resolvedAt));
   const closed = p.rows.filter((r) => r.resolvedAt)
@@ -101,6 +107,16 @@ export default function StalledList(p: Props) {
   const saveDue = (id: string) => {
     p.onDue(id, draft || null);
     setEditing(null); setDraft('');
+  };
+
+  const startFix = (r: Stalled) => {
+    setEditing(null);
+    setFWho(r.who); setFWhat(r.what); setFDue(r.dueDate ?? ''); setFixing(r.id);
+  };
+  const saveFix = (id: string) => {
+    if (!fWho.trim() || !fWhat.trim()) return;
+    p.onEdit(id, { who: fWho.trim(), what: fWhat.trim(), dueDate: fDue || null });
+    setFixing(null);
   };
 
   return (
@@ -147,8 +163,31 @@ export default function StalledList(p: Props) {
 
         return (
           <div className="item stall" key={r.id}>
+            {fixing === r.id ? (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                <label className="field">
+                  依頼先
+                  <input className="textin" style={{ width: 120 }} value={fWho}
+                    onChange={(e) => setFWho(e.target.value)} />
+                </label>
+                <label className="field">
+                  依頼内容
+                  <input className="textin" style={{ width: 260 }} value={fWhat} autoFocus
+                    onChange={(e) => setFWhat(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') saveFix(r.id); }} />
+                </label>
+                <label className="field">
+                  期限
+                  <input className="textin" style={{ width: 150 }} type="date" value={fDue}
+                    onChange={(e) => setFDue(e.target.value)} />
+                </label>
+                <button className="primary" onClick={() => saveFix(r.id)}>保存</button>
+                <button className="linkish" onClick={() => setFixing(null)}>キャンセル</button>
+              </div>
+            ) : (<>
             <div className="head">
-              <span className="title-1line" title={r.what}>{r.what}</span>
+              <span className="title-1line" title={`${r.what}（クリックすると編集できます）`}
+                style={{ cursor: 'pointer' }} onClick={() => startFix(r)}>{r.what}</span>
               <button
                 aria-pressed={nudgedToday}
                 title={nudgedToday ? 'もう一度クリックすると、本日の記録を取り消します' : undefined}
@@ -204,6 +243,9 @@ export default function StalledList(p: Props) {
                   <span className="sub">{[...r.nudges].sort().map(formatShort).join('、')}に催促</span>
                 )}
                 <span className="exits-inline">
+                  <button className="linkish" title="依頼先・依頼内容・期限を直します"
+                    onClick={() => startFix(r)}>編集</button>
+                  <span className="sub">／</span>
                   <button className="linkish" onClick={() => p.onResolve(r.id, 'done')}>回答あり</button>
                   <span className="sub">／</span>
                   <button className="linkish" onClick={() => p.onResolve(r.id, 'dropped')}>取り下げ</button>
@@ -216,7 +258,7 @@ export default function StalledList(p: Props) {
                 </span>
               </p>
             )}
-
+            </>)}
           </div>
         );
       })}
