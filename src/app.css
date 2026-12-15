@@ -21,6 +21,8 @@
 .banner.warn { border-color:var(--warn); color:var(--warn); }
 .banner code { font-size:12px; opacity:.85; }
 .banner > div { min-width:0; }
+.warnings p { margin:0; line-height:1.6; }
+.warnings p + p { margin-top:6px; }
 
 /* ───── 今日の最優先 ───── */
 .focus { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:120px; }
