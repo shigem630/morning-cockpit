@@ -21,8 +21,24 @@
 .banner.warn { border-color:var(--warn); color:var(--warn); }
 .banner code { font-size:12px; opacity:.85; }
 .banner > div { min-width:0; }
-.warnings p { margin:0; line-height:1.6; }
-.warnings p + p { margin-top:6px; }
+/* 気をつけること・今週の振り返り（2026-12-15） */
+.attn { margin-bottom:14px; }
+.attn-group + .attn-group { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+.attn-date { margin:0 0 4px; font-weight:700; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.attn-left { font-size:13px; font-weight:400; color:var(--text-muted); }
+.attn ul { margin:0; padding-left:1.2em; }
+.attn li { line-height:1.7; }
+.attn-tag { display:inline-block; margin-left:8px; font-size:12px; color:var(--warn); white-space:nowrap; }
+.attn-tag.muted { color:var(--text-muted); }
+.attn-more { margin:4px 0 0; }
+.badge.warn { color:var(--warn); background:color-mix(in srgb, var(--warn) 10%, var(--surface));
+  border-color:color-mix(in srgb, var(--warn) 35%, var(--border)); }
+.wr-nums { display:flex; gap:28px; flex-wrap:wrap; margin-bottom:4px; }
+.wr-nums div { display:flex; flex-direction:column; }
+.wr-nums b { font-size:26px; line-height:1.2; }
+.wr-nums span { font-size:13px; color:var(--text-muted); }
+.wr-done { color:var(--done); }
+.wr-carry { color:var(--warn); }
 
 /* ───── 今日の最優先 ───── */
 .focus { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:120px; }

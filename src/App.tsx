@@ -22,8 +22,10 @@ import RoadmapCard from './components/RoadmapCard';
 import TopBar, { type Theme } from './components/TopBar';
 import { ClockSkewBanner, HolidayTableBanner, SyncBanner } from './components/Banners';
 import FocusCard from './components/FocusCard';
-import Warnings from './components/Warnings';
-import { findNotFocused, findOverlaps } from './lib/warnings';
+import Warnings, { WeekReviewCard } from './components/Warnings';
+import {
+  findNotFocused, findOverlaps, findSleeping, isWeekReviewDay, weekReview,
+} from './lib/warnings';
 import StalledList from './components/StalledList';
 import RoutineChecks from './components/RoutineChecks';
 import TodaySchedule, { type CalState } from './components/TodaySchedule';
@@ -121,6 +123,12 @@ function Cockpit({ user }: { user: User }) {
   const overlaps = useMemo(() => findOverlaps(allOpen, today), [allOpen, today]);
   const notFocused = useMemo(
     () => findNotFocused(openTasks, today, recent, log), [openTasks, today, recent, log],
+  );
+  // 始める日の前の仕事は「寝ている」のではないので、いつもの一覧に出ているものだけ見る。
+  const sleeping = useMemo(() => findSleeping(openTasks, today), [openTasks, today]);
+  const review = useMemo(
+    () => (isWeekReviewDay(today, isBusinessDay) ? weekReview(tasks, today) : null),
+    [tasks, today],
   );
 
   /* ───── 全体の画面。アドレスの末尾 #all で直接開ける（ホーム画面に置ける） ───── */
@@ -410,7 +418,8 @@ function Cockpit({ user }: { user: User }) {
         <ClockSkewBanner skewMs={skew} />
         <HolidayTableBanner today={today} />
 
-        <Warnings today={today} overlaps={overlaps} notFocused={notFocused} />
+        <Warnings today={today} overlaps={overlaps} notFocused={notFocused} sleeping={sleeping} />
+        {review && <WeekReviewCard r={review} />}
 
         <div className="slot slot-roadmap"><RoadmapCard today={today} /></div>
 

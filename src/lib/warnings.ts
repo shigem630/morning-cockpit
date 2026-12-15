@@ -1,4 +1,4 @@
-import { addDays, daysBetween, type YMD } from './dates';
+import { addDays, daysBetween, weekdayIndex, type YMD } from './dates';
 import type { DayLog, Task } from '../types';
 
 /** 締め切りの重なりを見る範囲（今日から何日先まで）。 */
@@ -44,4 +44,51 @@ export function findNotFocused(
       return n >= 0 && n <= NEAR_DUE_DAYS;
     })
     .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
+}
+
+/** 「寝ている」とみなす日数。期限なしで、入れてからこれ以上たったもの。 */
+export const SLEEP_DAYS = 30;
+
+/** 期限が無く、入れてから30日以上たった仕事。古い順。
+    思いついたときにすぐ入れる使い方なので、期限なしの仕事はたまりやすい。 */
+export function findSleeping(open: Task[], today: YMD): Task[] {
+  return open
+    .filter((t) => !t.dueDate && daysBetween(t.createdAt, today) >= SLEEP_DAYS)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** その週の月曜日。 */
+export function mondayOf(ymd: YMD): YMD {
+  return addDays(ymd, -((weekdayIndex(ymd) + 6) % 7));
+}
+
+/** 週の振り返りを出す日か。その週の最後の出勤日（ふつうは金曜）から日曜まで。
+    金曜が祝日なら木曜に出す。 */
+export function isWeekReviewDay(today: YMD, isBusinessDay: (d: YMD) => boolean): boolean {
+  const sunday = addDays(mondayOf(today), 6);
+  for (let d = addDays(today, 1); d <= sunday; d = addDays(d, 1)) {
+    if (isBusinessDay(d)) return false;
+  }
+  return true;
+}
+
+export interface WeekReview {
+  from: YMD; to: YMD;
+  done: Task[];       // 今週終わった
+  added: number;      // 今週入れた
+  carried: Task[];    // 今週が期限（または期限切れ）で、まだ残っている
+}
+
+export function weekReview(tasks: Task[], today: YMD): WeekReview {
+  const from = mondayOf(today);
+  const to = addDays(from, 6);
+  const live = tasks.filter((t) => !t.deletedAt);
+  return {
+    from, to,
+    done: live.filter((t) => t.doneAt && t.doneAt >= from && t.doneAt <= to),
+    added: live.filter((t) => t.createdAt >= from && t.createdAt <= to).length,
+    carried: live
+      .filter((t) => !t.doneAt && t.dueDate && t.dueDate <= to)
+      .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!)),
+  };
 }
