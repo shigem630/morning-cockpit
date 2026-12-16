@@ -72,12 +72,29 @@ export function RoadmapStrip({ today, onOpen, data }: { today: YMD; onOpen: () =
   );
 }
 
-/** 全体図。見るだけの画面。 */
+/** 柱ごとの色。並び順で決める（データに色を書かない）。 */
+const PILLAR_COLORS = 6;
+
+const MONTHS_AHEAD = 3;
+const monthKey = (d: YMD) => d.slice(0, 7);
+function addMonths(ym: string, n: number) {
+  const [y, m] = ym.split('-').map(Number);
+  const t = y * 12 + (m - 1) + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+}
+const monthLabel = (ym: string) => `${Number(ym.slice(5))}月`;
+
+/** 全体図。見るだけの画面。文字を減らし、絵で分かるようにする（2026-12-16 作り直し）。
+    ・上：ゴール
+    ・時間の物差し：段階の帯・今日の線・山場の点（文字は年だけ）
+    ・これからの3か月：月ごとの列に山場のカード。「何のため」は押したときだけ
+    ・柱：色・名前・残り件数だけ。説明は押したときだけ */
 export function RoadmapView(
   { today, tasks, onBack, data }: { today: YMD; tasks: Task[]; onBack: () => void; data?: RoadmapMap },
 ) {
   const live = useRoadmap();
   const m = data ?? live;   // data は確認用の見本を渡すときだけ使う
+  const [open, setOpen] = useState<string | null>(null);
   if (!m) {
     return (
       <div className="card">
@@ -88,11 +105,24 @@ export function RoadmapView(
   }
   const { phase, next } = where(m, today);
   const ms = [...m.milestones].sort((a, b) => a.date.localeCompare(b.date));
+  const toggle = (k: string) => setOpen((v) => (v === k ? null : k));
 
-  // 今の段階の中で、今日がどのあたりか（帯の上の印の位置）
-  const pos = phase
-    ? Math.min(1, Math.max(0, daysBetween(phase.from, today) / Math.max(1, daysBetween(phase.from, phase.to))))
-    : 0;
+  // 物差しの範囲：最初の段階の始まり〜最後の段階の終わり
+  const start = m.phases[0]?.from ?? today;
+  const end = m.phases[m.phases.length - 1]?.to ?? today;
+  const span = Math.max(1, daysBetween(start, end));
+  const at = (d: YMD) => `${Math.min(100, Math.max(0, (daysBetween(start, d) / span) * 100))}%`;
+  const years: string[] = [];
+  for (let y = Number(start.slice(0, 4)) + 1; y <= Number(end.slice(0, 4)); y++) years.push(String(y));
+
+  // これからの3か月
+  const firstMonth = monthKey(today);
+  const months = Array.from({ length: MONTHS_AHEAD }, (_, i) => addMonths(firstMonth, i));
+  const lastMonth = months[months.length - 1];
+  const upcoming = ms.filter((x) => x.date >= today);
+  const later = upcoming.filter((x) => monthKey(x.date) > lastMonth);
+  const done = ms.filter((x) => x.date < today);
+  const kaikaku = tasks.filter((t) => t.title.startsWith('【改革'));
 
   // 柱ごとの残り仕事。題名の【改革:タグ】で数える（roadmap-map.mjs が付けている印）。
   const byPillar = (tag: string) => {
@@ -111,79 +141,108 @@ export function RoadmapView(
         <p className="rmv-goal">{m.goal}</p>
         {m.target && <p className="rmv-target">{m.target}</p>}
 
-        {/* 段階の帯 */}
-        <div className="rmv-phases" role="list">
-          {m.phases.map((p) => {
-            const cur = p === phase;
-            const past = p.to < today;
+        {/* 時間の物差し */}
+        <div className="rmv-ruler" aria-label="段階と山場の時間の物差し">
+          <div className="rmv-track">
+            {m.phases.map((p) => (
+              <div key={p.from}
+                className={`rmv-seg${p === phase ? ' cur' : ''}${p.to < today ? ' past' : ''}`}
+                style={{ left: at(p.from), width: `calc(${at(p.to)} - ${at(p.from)})` }}
+                title={`${ym(p.from)}〜${ym(p.to)} ${p.name}`} />
+            ))}
+            {ms.map((x) => (
+              <span key={x.date + x.label} className={`rmv-dot${x.date < today ? ' past' : ''}${x === next ? ' next' : ''}`}
+                style={{ left: at(x.date) }} title={`${formatShort(x.date)} ${x.label}`} />
+            ))}
+            <span className="rmv-today" style={{ left: at(today) }}><span>今日</span></span>
+          </div>
+          <div className="rmv-years">
+            {years.map((y) => <span key={y} style={{ left: at(`${y}-01-01`) }}>{y}</span>)}
+          </div>
+          <div className="rmv-phase-names">
+            {m.phases.map((p) => (
+              <span key={p.from} className={p === phase ? 'cur' : p.to < today ? 'past' : undefined}>
+                {p === phase && <b className="rmv-now">今</b>}{p.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* これからの3か月 */}
+      <div className="card">
+        <SectionTitle note="カードを押すと「何のため」が出ます">これからの3か月</SectionTitle>
+        <div className="rmv-months">
+          {months.map((mo) => {
+            const xs = upcoming.filter((x) => monthKey(x.date) === mo);
+            const nTasks = kaikaku.filter((t) => t.dueDate && monthKey(t.dueDate) === mo).length;
             return (
-              <div key={p.from} role="listitem"
-                className={`rmv-phase${cur ? ' cur' : ''}${past ? ' past' : ''}`}>
-                {cur && <span className="rmv-here" style={{ left: `${pos * 100}%` }}>今ここ</span>}
-                <span className="rmv-phase-when">{ym(p.from)}〜{ym(p.to)}</span>
-                <span className="rmv-phase-name">{p.name}</span>
-                {p.note && <span className="rmv-phase-note">{p.note}</span>}
+              <div className="rmv-month" key={mo}>
+                <p className="rmv-month-h">{monthLabel(mo)}{nTasks > 0 && <span className="sub">改革の仕事 {nTasks}件</span>}</p>
+                {xs.length === 0 && <p className="sub rmv-empty">山場なし</p>}
+                {xs.map((x) => {
+                  const k = x.date + x.label;
+                  const left = daysBetween(today, x.date);
+                  return (
+                    <button type="button" key={k} className={`rmv-ms${x === next ? ' next' : ''}`}
+                      onClick={() => toggle(k)} aria-expanded={open === k}>
+                      <span className="rmv-ms-date">{formatShort(x.date)}<span>{left === 0 ? '今日' : `あと${left}日`}</span></span>
+                      <span className="rmv-ms-label">{x.label}</span>
+                      {open === k && <span className="rmv-ms-why">何のため：{x.why}</span>}
+                    </button>
+                  );
+                })}
               </div>
             );
           })}
         </div>
+        {later.length > 0 && (
+          <div className="rmv-later">
+            <span className="sub">その先</span>
+            {later.map((x) => (
+              <button type="button" key={x.date + x.label} className="rmv-chip" onClick={() => toggle(x.date + x.label)}
+                aria-expanded={open === x.date + x.label}>
+                {formatShort(x.date)}{daysBetween(today, x.date) > 300 && `（${x.date.slice(0, 4)}年）`} {x.label}
+                {open === x.date + x.label && <span className="rmv-ms-why">何のため：{x.why}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {done.length > 0 && (
+          <details className="rmv-done">
+            <summary>済んだ山場 {done.length}件</summary>
+            <ul>{done.map((x) => <li key={x.date + x.label}>{formatShort(x.date)} {x.label}</li>)}</ul>
+          </details>
+        )}
       </div>
 
-      <div className="rmv-cols">
-        {/* 山場の線 */}
+      {m.pillars && m.pillars.length > 0 && (
         <div className="card">
-          <SectionTitle note="済んだものは薄く表示">山場</SectionTitle>
-          <ol className="rmv-line">
-            {ms.map((x) => {
-              const past = x.date < today;
-              const isNext = x === next;
-              const left = daysBetween(today, x.date);
+          <SectionTitle note="数字は【改革:〇〇】の付いた残りの仕事。押すと説明">柱</SectionTitle>
+          <div className="rmv-pillars">
+            {m.pillars.map((p, i) => {
+              const c = byPillar(p.tag);
+              const k = 'p:' + p.tag;
               return (
-                <li key={x.date + x.label} className={`${past ? 'past' : ''}${isNext ? ' next' : ''}`}>
-                  <span className="rmv-date">{formatShort(x.date)}{x.date.slice(0, 4) !== today.slice(0, 4) && <span className="rmv-year">{x.date.slice(0, 4)}</span>}</span>
-                  <div>
-                    <p className="rmv-label">
-                      {x.label}
-                      {isNext && <span className="badge">次の山場・{left === 0 ? '今日' : `あと${left}日`}</span>}
-                    </p>
-                    <p className="rmv-why">何のため：{x.why}</p>
-                  </div>
-                </li>
+                <button type="button" key={p.tag} className={`rmv-pillar c${(i % PILLAR_COLORS) + 1}`}
+                  onClick={() => toggle(k)} aria-expanded={open === k}>
+                  <span className="rmv-pillar-tag">{p.tag}</span>
+                  <span className="rmv-pillar-n"><b>{c.n}</b>件</span>
+                  <span className="rmv-pillar-due">{c.due ? `次の期限 ${formatShort(c.due)}` : '残りなし'}</span>
+                  {open === k && <span className="rmv-pillar-what">{p.name}：{p.what}</span>}
+                </button>
               );
             })}
-          </ol>
+          </div>
         </div>
+      )}
 
-        <div>
-          {m.pillars && m.pillars.length > 0 && (
-            <div className="card">
-              <SectionTitle note="残りは【改革:〇〇】の付いた未完了の仕事">柱</SectionTitle>
-              <div className="rmv-pillars">
-                {m.pillars.map((p) => {
-                  const c = byPillar(p.tag);
-                  return (
-                    <div className="rmv-pillar" key={p.tag}>
-                      <p className="rmv-pillar-name"><span className="rmv-tag">{p.tag}</span>{p.name}</p>
-                      <p className="rmv-pillar-what">{p.what}</p>
-                      <p className="rmv-pillar-n">
-                        {c.n > 0
-                          ? <>残り<b>{c.n}</b>件{c.due && <span className="sub">・いちばん近い期限 {formatShort(c.due)}</span>}</>
-                          : <span className="sub">残りの仕事はありません</span>}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {m.rules && m.rules.length > 0 && (
-            <div className="card rmv-rules">
-              <SectionTitle>進め方の決まり</SectionTitle>
-              <ul>{m.rules.map((r) => <li key={r}>{r}</li>)}</ul>
-            </div>
-          )}
-        </div>
-      </div>
+      {m.rules && m.rules.length > 0 && (
+        <details className="card rmv-rules">
+          <summary>進め方の決まり（{m.rules.length}つ）</summary>
+          <ul>{m.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+        </details>
+      )}
     </div>
   );
 }

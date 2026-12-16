@@ -315,52 +315,83 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
   .rm-strip-body { order:3; flex-basis:100%; }
 }
 
-/* 改革の地図・全体図（#roadmap） */
-.rmv .card + .card, .rmv .rmv-cols { margin-top:14px; }
+/* 改革の地図・全体図（#roadmap）。2026-12-16 文字を減らして作り直し */
+:root {
+  --pc1:#2F6FB5; --pc2:#2E8B6E; --pc3:#B4692B; --pc4:#7A55B0; --pc5:#B5405F; --pc6:#5E7A1E;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --pc1:#7FAEE6; --pc2:#6CC7A6; --pc3:#E2A06A; --pc4:#B49AE0; --pc5:#E58AA2; --pc6:#A8C36A; } }
+:root[data-theme="dark"] {
+  --pc1:#7FAEE6; --pc2:#6CC7A6; --pc3:#E2A06A; --pc4:#B49AE0; --pc5:#E58AA2; --pc6:#A8C36A; }
+
+.rmv > * + * { margin-top:14px; }
 .rmv-goal { margin:4px 0 0; font-size:20px; font-weight:700; line-height:1.5; }
 .rmv-target { margin:2px 0 0; font-size:15px; color:var(--accent); font-weight:600; }
-.rmv-phases { display:flex; gap:6px; margin-top:28px; }
-.rmv-phase { flex:1; min-width:0; position:relative; display:flex; flex-direction:column; gap:2px;
-  padding:10px 12px; border-radius:8px; background:var(--surface-sub); border-top:4px solid var(--border); }
-.rmv-phase.cur { border-top-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, var(--surface)); }
-.rmv-phase.past { opacity:.55; }
-.rmv-phase-when { font-size:12px; color:var(--text-muted); }
-.rmv-phase-name { font-size:14px; font-weight:700; line-height:1.5; }
-.rmv-phase-note { font-size:12px; color:var(--text-muted); line-height:1.5; }
-.rmv-here { position:absolute; top:-24px; transform:translateX(-50%); font-size:11px; font-weight:700;
-  color:var(--surface); background:var(--accent); border-radius:999px; padding:1px 8px; white-space:nowrap; }
-.rmv-here::after { content:''; position:absolute; left:50%; bottom:-4px; transform:translateX(-50%);
-  border:4px solid transparent; border-top-color:var(--accent); border-bottom:0; }
-.rmv-cols { display:grid; grid-template-columns:1.1fr 1fr; gap:14px; align-items:start; }
-.rmv-line { list-style:none; margin:4px 0 0; padding:0; position:relative; }
-.rmv-line::before { content:''; position:absolute; left:58px; top:6px; bottom:6px; width:2px; background:var(--border); }
-.rmv-line li { display:grid; grid-template-columns:50px 1fr; gap:0 20px; padding:6px 0; position:relative; }
-.rmv-line li::before { content:''; position:absolute; left:54px; top:12px; width:10px; height:10px; border-radius:50%;
-  background:var(--surface); border:2px solid var(--text-muted); }
-.rmv-line li.past { opacity:.5; }
-.rmv-line li.past::before { background:var(--text-muted); }
-.rmv-line li.next::before { border-color:var(--accent); background:var(--accent); }
-.rmv-line li.next .rmv-label { color:var(--accent); }
-.rmv-date { font-size:13px; color:var(--text-muted); font-variant-numeric:tabular-nums; text-align:right; line-height:1.3; padding-top:3px; }
-.rmv-year { display:block; font-size:10px; }
-.rmv-label { margin:0; font-weight:600; line-height:1.5; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
-.rmv-why { margin:0; font-size:12px; color:var(--text-muted); line-height:1.5; }
-.rmv-pillars { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px; }
-.rmv-pillar { border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:4px; }
-.rmv-pillar p { margin:0; }
-.rmv-pillar-name { font-weight:700; font-size:14px; line-height:1.5; }
-.rmv-tag { display:inline-block; font-size:11px; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-  border-radius:999px; padding:0 7px; margin-right:6px; }
-.rmv-pillar-what { font-size:12px; color:var(--text-muted); line-height:1.5; flex:1; }
-.rmv-pillar-n { font-size:13px; }
-.rmv-pillar-n b { font-size:16px; margin:0 2px; }
-.rmv-rules ul { margin:4px 0 0; padding-left:1.2em; font-size:14px; line-height:1.7; }
+
+/* 時間の物差し */
+.rmv-ruler { margin-top:30px; }
+.rmv-track { position:relative; height:14px; background:var(--surface-sub); border-radius:999px; }
+.rmv-seg { position:absolute; top:0; bottom:0; border-right:2px solid var(--surface);
+  background:color-mix(in srgb, var(--text-muted) 22%, var(--surface-sub)); }
+.rmv-seg:first-child { border-radius:999px 0 0 999px; }
+.rmv-seg:last-of-type { border-radius:0 999px 999px 0; border-right:0; }
+.rmv-seg.cur { background:color-mix(in srgb, var(--accent) 45%, var(--surface)); }
+.rmv-seg.past { opacity:.5; }
+.rmv-dot { position:absolute; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%;
+  background:var(--surface); border:2px solid var(--text-muted); box-sizing:border-box; }
+.rmv-dot.past { background:var(--text-muted); border-color:var(--text-muted); opacity:.6; }
+.rmv-dot.next { width:12px; height:12px; margin:-6px 0 0 -6px; background:var(--accent); border-color:var(--surface); }
+.rmv-today { position:absolute; top:-8px; bottom:-8px; width:2px; margin-left:-1px; background:var(--accent); }
+.rmv-today span { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:2px;
+  font-size:11px; font-weight:700; color:var(--accent); white-space:nowrap; }
+.rmv-years { position:relative; height:18px; margin-top:4px; }
+.rmv-years span { position:absolute; transform:translateX(-50%); font-size:11px; color:var(--text-muted); }
+.rmv-phase-names { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; font-size:12px; color:var(--text-muted); }
+.rmv-phase-names .cur { color:var(--text); font-weight:700; }
+.rmv-phase-names .past { opacity:.6; }
+.rmv-now { display:inline-block; font-size:10px; color:var(--surface); background:var(--accent);
+  border-radius:4px; padding:0 4px; margin-right:4px; }
+
+/* これからの3か月 */
+.rmv-months { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:6px; }
+.rmv-month { background:var(--surface-sub); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.rmv-month-h { margin:0; font-weight:700; font-size:16px; display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
+.rmv-month-h .sub { font-size:11px; font-weight:400; }
+.rmv-empty { margin:0; font-size:12px; }
+.rmv-ms { display:flex; flex-direction:column; gap:2px; text-align:left; font:inherit; color:var(--text);
+  background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--border);
+  border-radius:8px; padding:8px 10px; cursor:pointer; }
+.rmv-ms.next { border-left-color:var(--accent); }
+.rmv-ms-date { font-size:12px; color:var(--text-muted); display:flex; justify-content:space-between; gap:6px; font-variant-numeric:tabular-nums; }
+.rmv-ms.next .rmv-ms-date span { color:var(--accent); font-weight:700; }
+.rmv-ms-label { font-size:14px; font-weight:600; line-height:1.45; }
+.rmv-ms-why { display:block; font-size:12px; color:var(--text-muted); line-height:1.5; margin-top:2px; font-weight:400; }
+.rmv-later { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:12px; }
+.rmv-chip { font:inherit; font-size:12px; color:var(--text); background:var(--surface); border:1px solid var(--border);
+  border-radius:999px; padding:2px 10px; cursor:pointer; text-align:left; }
+.rmv-done { margin-top:10px; font-size:12px; color:var(--text-muted); }
+.rmv-done summary { cursor:pointer; }
+.rmv-done ul { margin:6px 0 0; padding-left:1.2em; line-height:1.6; }
+
+/* 柱 */
+.rmv-pillars { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; margin-top:6px; }
+.rmv-pillar { --pc:var(--pc1); display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left;
+  font:inherit; color:var(--text); cursor:pointer; padding:10px; border-radius:10px;
+  border:1px solid color-mix(in srgb, var(--pc) 35%, var(--border));
+  background:color-mix(in srgb, var(--pc) 10%, var(--surface)); }
+.rmv-pillar.c2 { --pc:var(--pc2); } .rmv-pillar.c3 { --pc:var(--pc3); } .rmv-pillar.c4 { --pc:var(--pc4); }
+.rmv-pillar.c5 { --pc:var(--pc5); } .rmv-pillar.c6 { --pc:var(--pc6); }
+.rmv-pillar-tag { font-size:14px; font-weight:700; color:var(--pc); }
+.rmv-pillar-n { font-size:12px; color:var(--text-muted); }
+.rmv-pillar-n b { font-size:26px; line-height:1.1; color:var(--text); margin-right:2px; }
+.rmv-pillar-due { font-size:11px; color:var(--text-muted); }
+.rmv-pillar-what { font-size:12px; line-height:1.5; margin-top:4px; }
+.rmv-rules summary { cursor:pointer; font-weight:700; }
+.rmv-rules ul { margin:8px 0 0; padding-left:1.2em; font-size:14px; line-height:1.7; }
+
 @media (max-width: 860px) {
-  .rmv-cols { grid-template-columns:1fr; }
-  .rmv-phases { flex-direction:column; margin-top:12px; }
-  .rmv-here { top:8px; right:10px; left:auto !important; transform:none; }
-  .rmv-here::after { display:none; }
-  .rmv-pillars { grid-template-columns:1fr; }
+  .rmv-months { grid-template-columns:1fr; }
+  .rmv-pillars { grid-template-columns:repeat(3, 1fr); }
 }
 
 /* 始める日・全体の画面（2026-11-16） */
