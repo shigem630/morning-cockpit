@@ -18,7 +18,7 @@ import { buildBackup, downloadJson } from './lib/export';
 import { INITIAL_TASKS } from './data/initialTasks';
 import type { Stalled, WhenTag } from './types';
 import SectionTitle from './components/SectionTitle';
-import RoadmapCard from './components/RoadmapCard';
+import { RoadmapStrip, RoadmapView } from './components/RoadmapCard';
 import TopBar, { type Theme } from './components/TopBar';
 import { ClockSkewBanner, HolidayTableBanner, SyncBanner } from './components/Banners';
 import FocusCard from './components/FocusCard';
@@ -131,17 +131,19 @@ function Cockpit({ user }: { user: User }) {
     [tasks, today],
   );
 
-  /* ───── 全体の画面。アドレスの末尾 #all で直接開ける（ホーム画面に置ける） ───── */
-  const [allView, setAllView] = useState(() => location.hash === '#all');
+  /* ───── 別の画面。アドレスの末尾 #all（全体）・#roadmap（改革の地図）で直接開ける ───── */
+  const [view, setView] = useState(() => location.hash.slice(1));
   useEffect(() => {
-    const onHash = () => setAllView(location.hash === '#all');
+    const onHash = () => setView(location.hash.slice(1));
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+  const allView = view === 'all';
   const openAll = () => { location.hash = 'all'; window.scrollTo(0, 0); };
+  const openRoadmap = () => { location.hash = 'roadmap'; window.scrollTo(0, 0); };
   const closeAll = () => {
     history.replaceState(null, '', location.pathname + location.search);
-    setAllView(false); window.scrollTo(0, 0);
+    setView(''); window.scrollTo(0, 0);
   };
   const closedTasks = useMemo(
     () => tasks.filter((t) => !isOpen(t))
@@ -383,6 +385,14 @@ function Cockpit({ user }: { user: User }) {
     }
   };
 
+  if (view === 'roadmap') {
+    return (
+      <div className="wrap">
+        <RoadmapView today={today} tasks={allOpen} onBack={closeAll} />
+      </div>
+    );
+  }
+
   if (allView) {
     return (
       <div className="wrap">
@@ -421,7 +431,7 @@ function Cockpit({ user }: { user: User }) {
         <Warnings today={today} overlaps={overlaps} notFocused={notFocused} sleeping={sleeping} />
         {review && <WeekReviewCard r={review} />}
 
-        <div className="slot slot-roadmap"><RoadmapCard today={today} /></div>
+        <div className="slot slot-roadmap"><RoadmapStrip today={today} onOpen={openRoadmap} /></div>
 
         {help && (
           <div className="card" style={{ marginBottom: 14 }}>
