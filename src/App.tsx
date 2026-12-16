@@ -23,7 +23,6 @@ import TopBar, { type Theme } from './components/TopBar';
 import { ClockSkewBanner, HolidayTableBanner, SyncBanner } from './components/Banners';
 import FocusCard from './components/FocusCard';
 import Warnings, { WeekReviewCard } from './components/Warnings';
-import PrepCard from './components/PrepCard';
 import {
   findNotFocused, findOverlaps, findSleeping, isWeekReviewDay, weekReview,
 } from './lib/warnings';
@@ -486,7 +485,7 @@ function Cockpit({ user }: { user: User }) {
           <div className="slot slot-schedule"><TodaySchedule
             state={cal} nowHHMM={nowHHMM()} when={log.focusWhen ?? null}
             onLoad={loadCalendar}
-          /><PrepCard today={today} /></div>
+          /></div>
         </div>
 
         {tasks.length > 0 && (
