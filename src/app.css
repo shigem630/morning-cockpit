@@ -403,3 +403,38 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
 .yearview .ymonth { margin-top:14px; }
 .badge.new { color:var(--accent); }
 
+
+/* 成果の道筋（#roadmap 上段）2026-12-16 */
+.rmv-path { margin-top:14px; }
+.rmv-step { margin:16px 0 8px; font-size:13px; font-weight:700; color:var(--text-muted); display:flex; align-items:center; gap:8px; }
+.rmv-step span { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%;
+  background:var(--accent); color:var(--surface); font-size:12px; }
+.rmv-goals { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+.rmv-goalbox { background:var(--surface-sub); border-radius:12px; padding:12px 14px; }
+.rmv-goalbox-h { margin:0; font-weight:700; }
+.rmv-goalbox-n { margin:2px 0 6px; display:flex; align-items:baseline; gap:6px; }
+.rmv-goalbox-n .now { font-size:22px; color:var(--text-muted); font-weight:600; }
+.rmv-goalbox-n .arrow { color:var(--text-muted); }
+.rmv-goalbox-n b { font-size:36px; line-height:1; color:var(--accent); }
+.rmv-goalbox-n .unit { font-size:14px; color:var(--text-muted); }
+.rmv-bar { height:8px; border-radius:999px; background:var(--border); overflow:hidden; }
+.rmv-bar span { display:block; height:100%; background:var(--accent); border-radius:999px; }
+.rmv-goalbox-note { margin:6px 0 0; font-size:12px; color:var(--text-muted); }
+.rmv-formulas { margin:0; padding:10px 14px 10px 1.8em; background:var(--surface-sub); border-radius:10px;
+  font-size:14px; line-height:1.8; font-variant-numeric:tabular-nums; }
+.rmv-levers { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; }
+.rmv-lever { --pc:var(--pc1); padding:12px 14px; border-radius:12px;
+  border:1px solid color-mix(in srgb, var(--pc) 35%, var(--border));
+  background:color-mix(in srgb, var(--pc) 10%, var(--surface)); }
+.rmv-lever.c2 { --pc:var(--pc2); } .rmv-lever.c3 { --pc:var(--pc3); } .rmv-lever.c4 { --pc:var(--pc4); }
+.rmv-lever.c5 { --pc:var(--pc5); } .rmv-lever.c6 { --pc:var(--pc6); }
+.rmv-lever-name { margin:0; font-weight:700; color:var(--pc); line-height:1.4; }
+.rmv-lever-n { margin:6px 0 4px; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+.rmv-lever-n .now { font-size:14px; color:var(--text-muted); }
+.rmv-lever-n .arrow { color:var(--text-muted); }
+.rmv-lever-n b { font-size:22px; }
+.rmv-lever-why { margin:0; font-size:13px; line-height:1.5; }
+.rmv-lever-tasks { margin:6px 0 0; font-size:12px; color:var(--text-muted); }
+.rmv-asof { margin:10px 0 0; font-size:12px; }
+.rmv-effect { font-size:11px; color:var(--accent); font-weight:600; }
+@media (max-width: 860px) { .rmv-goals { grid-template-columns:1fr; } }

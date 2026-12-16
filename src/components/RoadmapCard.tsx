@@ -16,7 +16,12 @@ import SectionTitle from './SectionTitle';
 const ym = (d: YMD) => { const [y, mo] = d.split('-').map(Number); return `${y}年${mo}月`; };
 
 interface Phase { from: YMD; to: YMD; name: string; note?: string }
-interface Milestone { date: YMD; label: string; why: string }
+/** effect：その山場がどの「鍵の数字」に効くか（短い言葉）。無くてもよい。 */
+interface Milestone { date: YMD; label: string; why: string; effect?: string }
+/** 成果の道筋（2026-12-16）。ゴール → 分けた式 → 鍵の数字。数字は正本「1. 目的と考え方」から。 */
+interface Goal { label: string; now: number; target: number; unit: string; nowNote?: string }
+interface Lever { name: string; now: string; target: string; why: string; tag?: string }
+interface Outcome { goals: Goal[]; formulas: string[]; levers: Lever[]; asOf?: string }
 interface Pillar { tag: string; name: string; what: string }
 export interface RoadmapMap {
   goal: string;
@@ -26,6 +31,7 @@ export interface RoadmapMap {
   milestones: Milestone[];
   pillars?: Pillar[];
   rules?: string[];
+  outcome?: Outcome;
 }
 
 function useRoadmap(): RoadmapMap | null {
@@ -131,6 +137,9 @@ export function RoadmapView(
     return { n: ts.length, due: due[0] ?? null };
   };
 
+  const o = m.outcome;
+  const pct = (g: Goal) => `${Math.min(100, Math.round((g.now / Math.max(1, g.target)) * 100))}%`;
+
   return (
     <div className="rmv">
       <div className="card">
@@ -139,34 +148,46 @@ export function RoadmapView(
           <button onClick={onBack}>← もどる</button>
         </div>
         <p className="rmv-goal">{m.goal}</p>
-        {m.target && <p className="rmv-target">{m.target}</p>}
 
-        {/* 時間の物差し */}
-        <div className="rmv-ruler" aria-label="段階と山場の時間の物差し">
-          <div className="rmv-track">
-            {m.phases.map((p) => (
-              <div key={p.from}
-                className={`rmv-seg${p === phase ? ' cur' : ''}${p.to < today ? ' past' : ''}`}
-                style={{ left: at(p.from), width: `calc(${at(p.to)} - ${at(p.from)})` }}
-                title={`${ym(p.from)}〜${ym(p.to)} ${p.name}`} />
-            ))}
-            {ms.map((x) => (
-              <span key={x.date + x.label} className={`rmv-dot${x.date < today ? ' past' : ''}${x === next ? ' next' : ''}`}
-                style={{ left: at(x.date) }} title={`${formatShort(x.date)} ${x.label}`} />
-            ))}
-            <span className="rmv-today" style={{ left: at(today) }}><span>今日</span></span>
+        {o ? (
+          <div className="rmv-path">
+            <p className="rmv-step"><span>1</span>目指す数字（2028年4月の入学者）</p>
+            <div className="rmv-goals">
+              {o.goals.map((g) => (
+                <div className="rmv-goalbox" key={g.label}>
+                  <p className="rmv-goalbox-h">{g.label}</p>
+                  <p className="rmv-goalbox-n">
+                    <span className="now">{g.now}</span><span className="arrow">→</span>
+                    <b>{g.target}</b><span className="unit">{g.unit}</span>
+                  </p>
+                  <div className="rmv-bar"><span style={{ width: pct(g) }} /></div>
+                  <p className="rmv-goalbox-note">今 {g.now}{g.unit}{g.nowNote ? `（${g.nowNote}）` : ''}・あと{Math.max(0, g.target - g.now)}{g.unit}</p>
+                </div>
+              ))}
+            </div>
+            {o.formulas.length > 0 && (
+              <>
+                <p className="rmv-step"><span>2</span>分けると</p>
+                <ul className="rmv-formulas">{o.formulas.map((f) => <li key={f}>{f}</li>)}</ul>
+              </>
+            )}
+            <p className="rmv-step"><span>3</span>だから、この数字を動かす（鍵の数字）</p>
+            <div className="rmv-levers">
+              {o.levers.map((l, i) => {
+                const c = l.tag ? byPillar(l.tag) : null;
+                return (
+                  <div className={`rmv-lever c${(i % PILLAR_COLORS) + 1}`} key={l.name}>
+                    <p className="rmv-lever-name">{l.name}</p>
+                    <p className="rmv-lever-n"><span className="now">今 {l.now}</span><span className="arrow">→</span><b>{l.target}</b></p>
+                    <p className="rmv-lever-why">{l.why}</p>
+                    {c && c.n > 0 && <p className="rmv-lever-tasks">関係する仕事 {c.n}件{c.due && `・次の期限 ${formatShort(c.due)}`}</p>}
+                  </div>
+                );
+              })}
+            </div>
+            {o.asOf && <p className="sub rmv-asof">数字は {o.asOf} 時点（正本「1. 目的と考え方」より）。中間チェックで見直します。</p>}
           </div>
-          <div className="rmv-years">
-            {years.map((y) => <span key={y} style={{ left: at(`${y}-01-01`) }}>{y}</span>)}
-          </div>
-          <div className="rmv-phase-names">
-            {m.phases.map((p) => (
-              <span key={p.from} className={p === phase ? 'cur' : p.to < today ? 'past' : undefined}>
-                {p === phase && <b className="rmv-now">今</b>}{p.name}
-              </span>
-            ))}
-          </div>
-        </div>
+        ) : (m.target && <p className="rmv-target">{m.target}</p>)}
       </div>
 
       {/* これからの3か月 */}
@@ -188,6 +209,7 @@ export function RoadmapView(
                       onClick={() => toggle(k)} aria-expanded={open === k}>
                       <span className="rmv-ms-date">{formatShort(x.date)}<span>{left === 0 ? '今日' : `あと${left}日`}</span></span>
                       <span className="rmv-ms-label">{x.label}</span>
+                      {x.effect && <span className="rmv-effect">効く：{x.effect}</span>}
                       {open === k && <span className="rmv-ms-why">何のため：{x.why}</span>}
                     </button>
                   );
@@ -216,7 +238,36 @@ export function RoadmapView(
         )}
       </div>
 
-      {m.pillars && m.pillars.length > 0 && (
+      <div className="card">
+        <SectionTitle note="点は山場、縦線は今日">4年間の流れ</SectionTitle>
+        <div className="rmv-ruler" aria-label="段階と山場の時間の物差し">
+          <div className="rmv-track">
+            {m.phases.map((p) => (
+              <div key={p.from}
+                className={`rmv-seg${p === phase ? ' cur' : ''}${p.to < today ? ' past' : ''}`}
+                style={{ left: at(p.from), width: `calc(${at(p.to)} - ${at(p.from)})` }}
+                title={`${ym(p.from)}〜${ym(p.to)} ${p.name}`} />
+            ))}
+            {ms.map((x) => (
+              <span key={x.date + x.label} className={`rmv-dot${x.date < today ? ' past' : ''}${x === next ? ' next' : ''}`}
+                style={{ left: at(x.date) }} title={`${formatShort(x.date)} ${x.label}`} />
+            ))}
+            <span className="rmv-today" style={{ left: at(today) }}><span>今日</span></span>
+          </div>
+          <div className="rmv-years">
+            {years.map((y) => <span key={y} style={{ left: at(`${y}-01-01`) }}>{y}</span>)}
+          </div>
+          <div className="rmv-phase-names">
+            {m.phases.map((p) => (
+              <span key={p.from} className={p === phase ? 'cur' : p.to < today ? 'past' : undefined}>
+                {p === phase && <b className="rmv-now">今</b>}{p.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {!o && m.pillars && m.pillars.length > 0 && (
         <div className="card">
           <SectionTitle note="数字は【改革:〇〇】の付いた残りの仕事。押すと説明">柱</SectionTitle>
           <div className="rmv-pillars">
