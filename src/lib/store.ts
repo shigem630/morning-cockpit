@@ -6,13 +6,14 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { CompetitorNews, DayLog, Stalled, Task } from '../types';
+import type { CompetitorNews, DayLog, Mindset, Stalled, Task } from '../types';
 import type { YMD } from './dates';
 
 const ROOT = ['cockpit', 'main'] as const;
 export const tasksCol = () => collection(db, ROOT[0], ROOT[1], 'tasks');
 export const stalledCol = () => collection(db, ROOT[0], ROOT[1], 'stalled');
 export const competitorCol = () => collection(db, ROOT[0], ROOT[1], 'competitorNews');
+export const mindsetCol = () => collection(db, ROOT[0], ROOT[1], 'mindsets');
 export const logDoc = (date: YMD) => doc(db, ROOT[0], ROOT[1], 'logs', date);
 
 export interface SyncState {
@@ -63,6 +64,7 @@ function useCollection<T>(
 export function useTasks() { return useCollection<Task>(tasksCol, 'tasks'); }
 export function useStalled() { return useCollection<Stalled>(stalledCol, 'stalled'); }
 export function useCompetitorNews() { return useCollection<CompetitorNews>(competitorCol, 'competitorNews'); }
+export function useMindsets() { return useCollection<Mindset>(mindsetCol, 'mindsets'); }
 
 /** 前日の記録だけを読む（今朝の候補を決めるのに使う。書き込みはしない） */
 export function useYesterdayLog(date: YMD): DayLog | null {
@@ -251,4 +253,20 @@ export async function resolveStalled(id: string, today: YMD, outcome: Stalled['o
 /** 競合の動きを「見た」にする／戻す。記事そのものは消さない。 */
 export async function setCompetitorSeen(id: string, day: YMD | null) {
   await updateDoc(doc(competitorCol(), id), day ? { seenAt: day } : { seenAt: deleteField() });
+}
+
+/* ───── 心がけ ───── */
+export async function addMindset(text: string, source: string, today: YMD) {
+  const m: Omit<Mindset, 'id'> = { text, createdAt: today, ...(source ? { source } : {}) };
+  await setDoc(doc(mindsetCol(), crypto.randomUUID()), m);
+}
+export async function editMindset(id: string, text: string, source: string) {
+  await updateDoc(doc(mindsetCol(), id), { text, source: source || deleteField() });
+}
+export async function setMindsetLearned(id: string, day: YMD | null) {
+  await updateDoc(doc(mindsetCol(), id), day ? { learnedAt: day } : { learnedAt: deleteField() });
+}
+/** 消すのは論理削除（バックアップから戻せるように）。 */
+export async function deleteMindset(id: string, today: YMD) {
+  await updateDoc(doc(mindsetCol(), id), { deletedAt: today });
 }

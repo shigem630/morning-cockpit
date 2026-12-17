@@ -2,7 +2,7 @@
 // Firestore の無料枠に自動バックアップは無く、ルールを一度書き間違えるだけで
 // 本人が自分のデータから締め出される。押せば全部が手元に落ちる、という出口を用意する。
 import { getDocs } from 'firebase/firestore';
-import { logDoc, stalledCol, tasksCol } from './store';
+import { logDoc, mindsetCol, stalledCol, tasksCol } from './store';
 import { collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { addDays, type YMD } from './dates';
@@ -12,6 +12,7 @@ export interface Backup {
   project: string;
   tasks: unknown[];
   stalled: unknown[];
+  mindsets: unknown[];
   logs: Record<string, unknown>;
   briefs: Record<string, unknown>;
 }
@@ -20,8 +21,8 @@ export interface Backup {
 const LOG_DAYS = 400;
 
 export async function buildBackup(today: YMD): Promise<Backup> {
-  const [taskSnap, stalledSnap] = await Promise.all([
-    getDocs(tasksCol()), getDocs(stalledCol()),
+  const [taskSnap, stalledSnap, mindSnap] = await Promise.all([
+    getDocs(tasksCol()), getDocs(stalledCol()), getDocs(mindsetCol()),
   ]);
 
   const logs: Record<string, unknown> = {};
@@ -47,6 +48,7 @@ export async function buildBackup(today: YMD): Promise<Backup> {
     project: 'morning-cockpit-38e47',
     tasks: taskSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
     stalled: stalledSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    mindsets: mindSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
     logs,
     briefs,
   };

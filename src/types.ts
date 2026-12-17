@@ -60,3 +60,15 @@ export interface CompetitorNews {
   date: YMD;
   seenAt?: YMD;
 }
+
+/** 心がけ（2026-12-17）。本などで「意識しよう」と決めたこと。身につくまで一番上に出す。
+    外すのは本人が「身についた」を押したときだけ（期限で勝手に消さない）。 */
+export interface Mindset {
+  id: string;
+  text: string;
+  /** 出典（例：木下勝寿社長）。任意 */
+  source?: string;
+  createdAt: YMD;
+  learnedAt?: YMD;
+  deletedAt?: YMD;
+}

@@ -11,6 +11,7 @@ import {
   resolveStalled, restoreTask, setFocus, setStalledDue, setWorked, toggleCheck, unnudge,
   updateTask, useDayLog, useRecentLogs, useStalled, useTasks, useYesterdayLog,
   setCompetitorSeen, useCompetitorNews,
+  addMindset, editMindset, setMindsetLearned, deleteMindset, useMindsets,
 } from './lib/store';
 import {
   CalendarApiError, fetchTodayEvents, NoTokenError, readCalendarCache, saveCalendarCache,
@@ -33,6 +34,7 @@ import TodaySchedule, { type CalState } from './components/TodaySchedule';
 import TaskList from './components/TaskList';
 import YearView from './components/YearView';
 import CompetitorNews, { countUnseen } from './components/CompetitorNews';
+import MindsetBar from './components/MindsetBar';
 
 const nowHHMM = () =>
   new Intl.DateTimeFormat('en-GB', {
@@ -106,6 +108,7 @@ function Cockpit({ user }: { user: User }) {
   const [tasks, tasksSync] = useTasks();
   const [stalled, stalledSync] = useStalled();
   const [competitorNews] = useCompetitorNews();
+  const [mindsets] = useMindsets();
   const [log, logSync] = useDayLog(today);
   const recent = useRecentLogs(useMemo(() => last30Days(today), [today]));
 
@@ -466,6 +469,15 @@ function Cockpit({ user }: { user: User }) {
             </button>
           </div>
         )}
+
+        {/* 心がけは一番上にずっと置く（身につくまで） */}
+        <div className="slot slot-mind"><MindsetBar
+          today={today} rows={mindsets}
+          onAdd={(text, source) => addMindset(text, source, today)}
+          onEdit={(id, text, source) => editMindset(id, text, source)}
+          onLearned={(id, day) => setMindsetLearned(id, day)}
+          onDelete={(id) => deleteMindset(id, today)}
+        /></div>
 
         {tasks.length === 0 ? null : (
           <div className="slot slot-focus"><FocusCard

@@ -220,11 +220,12 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
   .cockpit { display:flex; flex-direction:column; gap:12px; }
   .cockpit .cols, .cockpit .stack { display:contents; }
   .cockpit > .banner, .cockpit > .card { margin-bottom:0 !important; }
-  .slot-focus { order:1; } .slot-attn { order:2; } .slot-tasks { order:3; } .slot-more { order:9; }
+  .slot-mind { order:0; } .slot-focus { order:1; } .slot-attn { order:2; } .slot-tasks { order:3; } .slot-more { order:9; }
 
   /* 下のタブで区分を切り替える。選んでいる区分だけを出す。
      「重要・緊急でない」はタスク一覧と中身が重なるので、スマホでは出さない。 */
   .cockpit .slot { display:none; }
+  .cockpit[data-tab="tasks"] .slot-mind,
   .cockpit[data-tab="tasks"] .slot-focus,
   .cockpit[data-tab="tasks"] .slot-attn,
   .cockpit[data-tab="tasks"] .slot-tasks,
@@ -517,3 +518,34 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
 .top-news { margin-left:6px; font-size:12px; font-weight:600; padding:2px 10px; border-radius:999px;
   background:color-mix(in srgb, var(--accent) 14%, var(--surface)); color:var(--accent); }
 .top-news:hover { background:color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+
+/* ───── 心がけ（2026-12-17）。一番上に細い帯で置く ───── */
+.slot-mind { margin-bottom:14px; }
+.mind { background:var(--surface); border-radius:var(--r-card); padding:12px 20px;
+  box-shadow:0 1px 2px rgb(0 0 0 / .04); }
+.mind-row { display:flex; align-items:flex-start; gap:16px; }
+.mind-k { flex:none; font-size:12px; font-weight:600; color:var(--accent); padding-top:3px; }
+.mind-items { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.mind-item { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.mind-text { font-size:15px; font-weight:600; }
+.mind-src { font-size:12px; color:var(--text-muted); margin-left:8px; }
+.mind-item .mind-src { margin-left:0; }
+.mind-day { font-size:12px; color:var(--text-muted); white-space:nowrap; }
+.mind-empty { font-size:13px; color:var(--text-muted); padding-top:2px; }
+.mind-more { font-size:12px; align-self:flex-start; }
+.mind-tools { flex:none; display:flex; gap:4px; }
+.mind-form { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.mind-list { margin-top:10px; padding-top:8px; border-top:1px solid var(--border); }
+.mind-list-h { margin:6px 0 2px; font-size:12px; color:var(--text-muted); }
+.mind-li { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; font-size:14px; padding:3px 0; }
+.mind-li > span:first-child { flex:1; min-width:0; }
+@media (min-width: 761px) {
+  .mind-acts { visibility:hidden; }
+  .mind-item:hover .mind-acts, .mind-item:focus-within .mind-acts { visibility:visible; }
+}
+@media (max-width: 760px) {
+  .mind { padding:10px 14px; }
+  .mind-row { flex-wrap:wrap; gap:6px 12px; }
+  .mind-items { order:3; flex-basis:100%; }
+  .mind-tools { margin-left:auto; }
+}
