@@ -230,6 +230,7 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
   .cockpit[data-tab="tasks"] .slot-focus,
   .cockpit[data-tab="tasks"] .slot-tasks,
   .cockpit[data-tab="schedule"] .slot-schedule,
+  .cockpit[data-tab="schedule"] .slot-competitor,
   .cockpit[data-tab="stalled"] .slot-stalled,
   .cockpit[data-tab="routine"] .slot-routine { display:block; }
   .wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
@@ -438,3 +439,6 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
 .rmv-asof { margin:10px 0 0; font-size:12px; }
 .rmv-effect { font-size:11px; color:var(--accent); font-weight:600; }
 @media (max-width: 860px) { .rmv-goals { grid-template-columns:1fr; } }
+
+/* 競合の動き（2026-12-17）。パソコンでは一番下に横いっぱい。スマホでは「予定」タブに出す。 */
+.slot-competitor { margin-top:14px; }

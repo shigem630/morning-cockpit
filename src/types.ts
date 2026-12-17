@@ -47,3 +47,16 @@ export interface DayLog {
   worked?: boolean;
   eligible?: string[];      // その日に出す対象だったチェック項目。過去を再計算しない
 }
+
+/** 競合校の動き（2026-12-17）。書き込みは Mac の予定実行（cockpit.mjs competitor）から。
+    画面では「見た」を付けるだけ。消さない（あとで月次まとめの材料にする）。 */
+export interface CompetitorNews {
+  id: string;
+  school: string;
+  summary: string;
+  /** 梅光への影響・打ち手の候補（1行） */
+  note?: string;
+  url: string;
+  date: YMD;
+  seenAt?: YMD;
+}

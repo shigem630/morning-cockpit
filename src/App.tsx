@@ -10,6 +10,7 @@ import {
   addStalled, addTask, editStalled, clearFocus, clearTaskOrder, editTask, nudge, reopenStalled, reorderTasks,
   resolveStalled, restoreTask, setFocus, setStalledDue, setWorked, toggleCheck, unnudge,
   updateTask, useDayLog, useRecentLogs, useStalled, useTasks, useYesterdayLog,
+  setCompetitorSeen, useCompetitorNews,
 } from './lib/store';
 import {
   CalendarApiError, fetchTodayEvents, NoTokenError, readCalendarCache, saveCalendarCache,
@@ -31,6 +32,7 @@ import RoutineChecks from './components/RoutineChecks';
 import TodaySchedule, { type CalState } from './components/TodaySchedule';
 import TaskList, { SoonCard } from './components/TaskList';
 import YearView from './components/YearView';
+import CompetitorNews from './components/CompetitorNews';
 
 const nowHHMM = () =>
   new Intl.DateTimeFormat('en-GB', {
@@ -103,6 +105,7 @@ function Cockpit({ user }: { user: User }) {
   /* ───── データ ───── */
   const [tasks, tasksSync] = useTasks();
   const [stalled, stalledSync] = useStalled();
+  const [competitorNews] = useCompetitorNews();
   const [log, logSync] = useDayLog(today);
   const recent = useRecentLogs(useMemo(() => last30Days(today), [today]));
 
@@ -516,6 +519,11 @@ function Cockpit({ user }: { user: User }) {
             /></div>
           </div>
         )}
+
+        <div className="slot slot-competitor"><CompetitorNews
+          today={today} rows={competitorNews}
+          onSeen={(id, seen) => setCompetitorSeen(id, seen ? today : null)}
+        /></div>
       </div>
 
       {/* スマホのときだけ出る（CSS で切り替え） */}
