@@ -30,9 +30,9 @@ import {
 import StalledList from './components/StalledList';
 import RoutineChecks from './components/RoutineChecks';
 import TodaySchedule, { type CalState } from './components/TodaySchedule';
-import TaskList, { SoonCard } from './components/TaskList';
+import TaskList from './components/TaskList';
 import YearView from './components/YearView';
-import CompetitorNews from './components/CompetitorNews';
+import CompetitorNews, { countUnseen } from './components/CompetitorNews';
 
 const nowHHMM = () =>
   new Intl.DateTimeFormat('en-GB', {
@@ -184,9 +184,15 @@ function Cockpit({ user }: { user: User }) {
     return { hit, of: days.length };
   }, [recent, today]);
 
-  const soon = useMemo(
-    () => openTasks.find((t) => t.important && !t.dueDate) ?? null, [openTasks],
-  );
+  /* 「ときどき見るもの」（改革の地図・競合の動き）は一番下に折りたたむ。開け閉めは覚えておく。 */
+  const [moreOpen, setMoreOpen] = useState<boolean>(() => {
+    try { return localStorage.getItem('mc.more') === '1'; } catch { return false; }
+  });
+  const toggleMore = (open: boolean) => {
+    setMoreOpen(open);
+    try { localStorage.setItem('mc.more', open ? '1' : '0'); } catch { /* 覚えられなくても動く */ }
+  };
+  const competitorUnseen = countUnseen(competitorNews, today);
 
   /* ───── カレンダー ───── */
   const [cal, setCal] = useState<CalState>({ kind: 'idle' });
@@ -415,6 +421,13 @@ function Cockpit({ user }: { user: User }) {
           userName={user.displayName ?? user.email ?? ''}
           onLogout={() => logout()}
           onExport={doExport} exporting={exporting}
+          newsCount={competitorUnseen}
+          onNews={() => {
+            // スマホでは「予定」タブの下にあるので、タブも切り替える
+            if (window.matchMedia('(max-width: 760px)').matches) pickTab('schedule');
+            toggleMore(true);
+            setTimeout(() => document.getElementById('more')?.scrollIntoView({ behavior: 'smooth' }), 60);
+          }}
         />
 
         <SyncBanner syncs={[tasksSync, stalledSync, logSync]} onRetry={() => location.reload()} />
@@ -431,10 +444,6 @@ function Cockpit({ user }: { user: User }) {
         <ClockSkewBanner skewMs={skew} />
         <HolidayTableBanner today={today} />
 
-        <Warnings today={today} overlaps={overlaps} notFocused={notFocused} sleeping={sleeping} />
-        {review && <WeekReviewCard r={review} />}
-
-        <div className="slot slot-roadmap"><RoadmapStrip today={today} onOpen={openRoadmap} /></div>
 
         {help && (
           <div className="card" style={{ marginBottom: 14 }}>
@@ -477,6 +486,12 @@ function Cockpit({ user }: { user: User }) {
           /></div>
         )}
 
+        {/* 気をつけることは最優先のすぐ下。何も無い日は出ない */}
+        <div className="slot slot-attn">
+          <Warnings today={today} overlaps={overlaps} notFocused={notFocused} sleeping={sleeping} />
+          {review && <WeekReviewCard r={review} />}
+        </div>
+
         <div className="cols">
           <div className="slot slot-stalled"><StalledList
             today={today} rows={stalled} masked={masked}
@@ -503,7 +518,6 @@ function Cockpit({ user }: { user: User }) {
 
         {tasks.length > 0 && (
           <div className="stack">
-            <div className="slot slot-soon"><SoonCard today={today} task={soon} /></div>
             <div className="slot slot-tasks"><TaskList
               today={today} tasks={openTasks} closed={closedTasks}
               upcoming={upcoming} onOpenAll={openAll}
@@ -520,10 +534,22 @@ function Cockpit({ user }: { user: User }) {
           </div>
         )}
 
-        <div className="slot slot-competitor"><CompetitorNews
-          today={today} rows={competitorNews}
-          onSeen={(id, seen) => setCompetitorSeen(id, seen ? today : null)}
-        /></div>
+        <details id="more" className="slot slot-more" open={moreOpen}
+          onToggle={(e) => toggleMore((e.currentTarget as HTMLDetailsElement).open)}>
+          <summary>
+            <span className="more-title">ときどき見るもの</span>
+            <span className="note">
+              改革の地図・競合の動き{competitorUnseen > 0 && <b className="more-new">（競合の新着 {competitorUnseen}件）</b>}
+            </span>
+          </summary>
+          <div className="more-body">
+            <RoadmapStrip today={today} onOpen={openRoadmap} />
+            <CompetitorNews
+              today={today} rows={competitorNews}
+              onSeen={(id, seen) => setCompetitorSeen(id, seen ? today : null)}
+            />
+          </div>
+        </details>
       </div>
 
       {/* スマホのときだけ出る（CSS で切り替え） */}

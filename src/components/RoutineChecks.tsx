@@ -21,7 +21,7 @@ export default function RoutineChecks(p: Props) {
   if (!p.working) {
     return (
       <div className="card">
-        <SectionTitle note="毎日・毎週・毎月の定例業務">本日の定例業務</SectionTitle>
+        <SectionTitle>定例業務</SectionTitle>
         <p className="empty">
           {p.calendarSaysWork
             ? '本日は休務として記録しました。'
@@ -41,9 +41,7 @@ export default function RoutineChecks(p: Props) {
         <input type="checkbox" checked={on}
           onChange={(e) => p.onToggle(r.id, e.target.checked)} />
         <span>{r.label}</span>
-        {num !== null && (
-          <span className="sub hide-phone" style={{ marginLeft: 'auto', opacity: .5 }}>{num}</span>
-        )}
+        {num !== null && <span className="kbd hide-phone">{num}</span>}
       </label>
     );
   };
@@ -51,8 +49,8 @@ export default function RoutineChecks(p: Props) {
   return (
     <div className="card">
       <div className="rowbar">
-        <SectionTitle note="毎日・毎週・毎月の定例業務">本日の定例業務</SectionTitle>
-        <button onClick={() => p.onSetWorking(false)}>本日は休務</button>
+        <SectionTitle>定例業務</SectionTitle>
+        <button className="ghost" onClick={() => p.onSetWorking(false)}>本日は休務</button>
       </div>
       {daily.map((r, i) => row(r, i + 1))}
       {weekly.length > 0 && <p className="divider">今週</p>}

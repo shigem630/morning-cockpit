@@ -13,22 +13,30 @@ interface Props {
   onLogout: () => void;
   onExport: () => void;
   exporting: boolean;
+  /** 競合の新着（まだ見ていない件数）。0なら何も出さない */
+  newsCount: number;
+  onNews: () => void;
 }
 
 export default function TopBar(p: Props) {
   const hol = holidayName(p.today);
-  // スマホでは日付だけを出し、表示切替やログアウトは「設定」の中へしまう。
+  // 日付だけを出し、表示切替やログアウトは「設定」の中へしまう（2026-12-17 パソコンも同じに）。
   const [menu, setMenu] = useState(false);
   return (
     <div className="top">
       <div className="date">
         {formatLong(p.today)}
         {hol && <span className="sub" style={{ marginLeft: 4 }}>{hol}</span>}
+        {p.newsCount > 0 && (
+          <button className="top-news" onClick={p.onNews}>競合の新着 {p.newsCount}件</button>
+        )}
       </div>
       <button className="menu-btn" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
         {menu ? '閉じる' : '設定'}
       </button>
+      {menu && <div className="menu-veil" onClick={() => setMenu(false)} />}
       <div className={`right${menu ? ' open' : ''}`}>
+        <span className="menu-user hide-phone">{p.userName}</span>
         <button onClick={p.onMask} aria-pressed={p.masked}>
           {p.masked ? '表示' : '非表示'}
         </button>
@@ -43,7 +51,6 @@ export default function TopBar(p: Props) {
           title="現在のデータをすべてファイルに出力します（バックアップ）">
           {p.exporting ? '出力中…' : 'バックアップ'}
         </button>
-        <span className="hide-phone">{p.userName}</span>
         <button onClick={p.onLogout}>ログアウト</button>
         <span className="build hide-phone">build {__BUILD_TIME__}</span>
       </div>

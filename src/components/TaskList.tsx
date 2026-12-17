@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Task } from '../types';
 import { dueLabel, isEarlyByDue, isJustStarted, isUrgent } from '../lib/priority';
-import { dayCount, daysBetween, type YMD } from '../lib/dates';
+import { daysBetween, type YMD } from '../lib/dates';
 
 const fmtMD = (ymd: YMD) => { const [, m, d] = ymd.split('-').map(Number); return `${m}/${d}`; };
 import { PHONE_QUERY, useMedia } from '../lib/useMedia';
@@ -195,7 +195,6 @@ export default function TaskList(p: Props) {
             <span className="grip" aria-hidden="true">⠿</span>
             <span className={`rank${band === 'first' ? ' top' : ''}`}>{i + 1}</span>
             <button className="tname title-1line editable"
-              title={phone ? undefined : 'クリックすると編集できます'}
               aria-expanded={phone ? openId === t.id : undefined}
               onClick={() => (phone ? setOpenId(openId === t.id ? null : t.id) : startEdit(t))}>
               {t.title}
@@ -251,24 +250,15 @@ export default function TaskList(p: Props) {
         <SectionTitle note={`全${p.tasks.length}件`}>タスク</SectionTitle>
         <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           {p.manual && (
-            <button className="linkish" onClick={p.onAuto}>並び順を自動に戻す</button>
+            <button className="ghost" onClick={p.onAuto}>並び順を自動に戻す</button>
           )}
-          <button onClick={p.onOpenAll}>全体を見る</button>
+          <button className="ghost" onClick={p.onOpenAll}>全体を見る</button>
           {!phone && (
-            <button onClick={() => setAdding((v) => !v)}>{adding ? 'キャンセル' : '追加'}</button>
+            <button className="ghost" onClick={() => setAdding((v) => !v)}>{adding ? 'キャンセル' : '＋ 追加'}</button>
           )}
         </span>
       </div>
 
-      {p.tasks.length > 0 && (
-        <p className="legend">
-          {phone ? 'タスク名を押すと、完了・編集などのボタンが出ます。' : (<>
-            行をドラッグして並べ替えられます（矢印でも移動できます）。　
-            <b>完了</b>＝実施済み　<b>取りやめ</b>＝実施せず一覧から除外
-            （いずれも下の履歴から復元できます）
-          </>)}
-        </p>
-      )}
 
       {showAdd && (
         <div className="addrow" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
@@ -305,7 +295,7 @@ export default function TaskList(p: Props) {
             className={`band first${overBand === 'first' ? ' over' : ''}`}
             {...bandProps('first')}
           >
-            <p className="bandname">優先<span className="note">本日、優先して着手するもの</span></p>
+            <p className="bandname">優先</p>
             {firstList.length === 0
               ? <p className="drophint">
                   {phone ? '各タスクの「優先へ」で、ここに移動します。' : 'ここへドラッグすると、優先に移動します。'}
@@ -322,7 +312,7 @@ export default function TaskList(p: Props) {
             className={`band${overBand === 'rest' ? ' over' : ''}`}
             {...bandProps('rest')}
           >
-            <p className="bandname">その他<span className="note">重要度・期限順</span></p>
+            <p className="bandname">その他</p>
             {restList.length === 0
               ? <p className="drophint">該当するタスクはありません。</p>
               : shownRest.map((t, i) => row(t, i, 'rest', restList.length - 1))}
@@ -369,7 +359,7 @@ export default function TaskList(p: Props) {
             <SectionTitle note={`${PREVIEW_DAYS}日以内 ${near.length}件・その先 ${later}件`}>これから始まる</SectionTitle>
             <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <button className="linkish" onClick={toggleUp}>{upOpen ? '閉じる' : '開く'}</button>
-              <button onClick={p.onOpenAll}>全体を見る</button>
+              <button className="ghost" onClick={p.onOpenAll}>全体を見る</button>
             </span>
           </div>
           {!upOpen && (
@@ -394,23 +384,5 @@ export default function TaskList(p: Props) {
       );
     })()}
     </>
-  );
-}
-
-/** 「重要だが緊急でない」枠。見出しは「急ぎではないが重要な仕事」。弱点を名指しする言い方にはしない。 */
-export function SoonCard({ today, task }: { today: YMD; task: Task | null }) {
-  if (!task) return null;
-  const days = dayCount(task.createdAt, today);
-  return (
-    <div className="card">
-      <SectionTitle note="期限がないため、後回しになりやすい案件">重要・緊急でない</SectionTitle>
-      <div className="rowbar">
-        <span>{task.title}</span>
-        <span className="sub">
-          重要・{task.dueDate ? dueLabel(task, today)?.text : '期限なし'}・
-          <span className={days >= 7 ? 'd7' : days >= 3 ? 'd3' : 'd0'}>{days}日目</span>
-        </span>
-      </div>
-    </div>
   );
 }

@@ -37,14 +37,14 @@ export default function TodaySchedule({ state, nowHHMM, when, onLoad }: Props) {
   return (
     <div className="card">
       <div className="rowbar">
-        <SectionTitle>本日の予定</SectionTitle>
+        <SectionTitle>予定</SectionTitle>
         {state.kind !== 'loading' && (
-          <button onClick={onLoad}>{state.kind === 'ok' ? '再取得' : '予定を取得'}</button>
+          <button className="ghost" onClick={onLoad}>{state.kind === 'ok' ? '再取得' : '取得'}</button>
         )}
       </div>
 
       {state.kind === 'idle' && (
-        <p className="empty">「予定を取得」を押すと、本日の予定を表示します。</p>
+        <p className="empty">「取得」で本日の予定を表示します。</p>
       )}
 
       {state.kind === 'loading' && <p className="empty">取得しています…</p>}
@@ -52,7 +52,7 @@ export default function TodaySchedule({ state, nowHHMM, when, onLoad }: Props) {
       {state.kind === 'notoken' && (
         <p className="empty">
           カレンダーへのアクセス許可が失効しました（約1時間で失効します）。<br />
-          「予定を取得」を押すと、再度認証できます。
+          「取得」を押すと、再度認証できます。
         </p>
       )}
 

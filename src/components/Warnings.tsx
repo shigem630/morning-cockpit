@@ -31,9 +31,22 @@ export default function Warnings({ today, overlaps, notFocused, sleeping }: Prop
 
   if (!dates.length && !sleeping.length) return null;
 
+  // 普段は1行だけ。押すと中身が開く（2026-12-17 先生の指摘「大きすぎる」）。
+  const parts = [
+    ...dates.map((d) => {
+      const n = byDate.get(d)!.length;
+      return `${formatShort(d)}期限 ${n}件${n >= 2 ? '（重なり）' : ''}`;
+    }),
+    ...(sleeping.length ? [`止まっている仕事 ${sleeping.length}件`] : []),
+  ];
+
   return (
-    <div className="card attn">
-      <SectionTitle note="何も無い日は出ません">気をつけること</SectionTitle>
+    <details className="card attn">
+      <summary>
+        <span className="attn-k">気をつけること</span>
+        <span className="attn-sum">{parts.join('　・　')}</span>
+      </summary>
+      <div className="attn-body">
 
       {dates.map((d) => {
         const ts = byDate.get(d)!;
@@ -60,8 +73,8 @@ export default function Warnings({ today, overlaps, notFocused, sleeping }: Prop
       {sleeping.length > 0 && (
         <div className="attn-group">
           <p className="attn-date">
-            寝ている仕事
-            <span className="attn-left">期限なし・入れてから30日以上。期限を決めるか、消すか</span>
+            止まっている仕事
+            <span className="attn-left">期限なしで30日以上</span>
           </p>
           <ul>
             {sleeping.slice(0, SLEEP_VISIBLE).map((t) => (
@@ -76,7 +89,8 @@ export default function Warnings({ today, overlaps, notFocused, sleeping }: Prop
           )}
         </div>
       )}
-    </div>
+      </div>
+    </details>
   );
 }
 

@@ -4,20 +4,20 @@
 :root {
   color-scheme: light dark;
 
-  --bg:          #FAFAF8;
+  --bg:          #F4F4F2;
   --surface:     #FFFFFF;
-  --surface-sub: #F4F4F1;
-  --border:      #E8E8E4;
+  --surface-sub: #F1F1EE;
+  --border:      #E9E9E5;
 
-  --text:        #1A1A2E;
-  --text-muted:  #6E6E8E;
+  --text:        #1C1C1F;
+  --text-muted:  #6B6B73;
 
   --accent:      #7B1535;   /* 梅光えんじ。フォーカスリングと日付の縦線のみ */
   --warn:        #8A6410;   /* AA適合（旧 #B8860B は 3.1:1 で不合格だった） */
   --alert:       #C62828;
   --done:        #2E7D32;
 
-  --r-card: 12px;
+  --r-card: 16px;
   --r-ctrl: 8px;
 
   --font: 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', Meiryo, system-ui, sans-serif;
@@ -28,14 +28,14 @@ html:not([data-theme="light"]) { }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg:#16161A; --surface:#1E1E24; --surface-sub:#24242C; --border:#2C2C34;
-    --text:#E8E8F0; --text-muted:#9E9EB0;
+    --bg:#111113; --surface:#1A1A1D; --surface-sub:#232327; --border:#2A2A2F;
+    --text:#ECECEF; --text-muted:#9A9AA3;
     --accent:#BD6581; --warn:#D9A93A; --alert:#E86B6B; --done:#5FBF64;
   }
 }
 :root[data-theme="dark"] {
-  --bg:#16161A; --surface:#1E1E24; --surface-sub:#24242C; --border:#2C2C34;
-  --text:#E8E8F0; --text-muted:#9E9EB0;
+  --bg:#111113; --surface:#1A1A1D; --surface-sub:#232327; --border:#2A2A2F;
+  --text:#ECECEF; --text-muted:#9A9AA3;
   --accent:#BD6581; --warn:#D9A93A; --alert:#E86B6B; --done:#5FBF64;
 }
 
@@ -46,7 +46,7 @@ body {
   color: var(--text);
   font-family: var(--font);
   font-size: 16px;
-  line-height: 1.7;
+  line-height: 1.65;
   word-break: auto-phrase;
   line-break: strict;
 }
@@ -57,15 +57,10 @@ h1,h2,h3 { font-weight: 500; margin: 0; }
    長い日本語を薄いラベルに詰め込むと、見出しに見えなくなる。 */
 .sec {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  font-size: 16px; font-weight: 700; letter-spacing: .05em;
-  color: var(--text); margin: 0 0 16px;
+  font-size: 15px; font-weight: 600; letter-spacing: 0;
+  color: var(--text); margin: 0 0 12px;
 }
-/* 左のしるし。上部の日付と同じ形にして「ここが区切り」を一目で分かるようにする。 */
-.sec::before {
-  content: ""; flex: none;
-  width: 3px; height: 15px; border-radius: 2px;
-  background: var(--accent);
-}
+/* 2026-12-17 左のピンクのしるしは外した（飾りが多く、ごちゃついて見えるため）。 */
 .sec .note {
   flex: none;
   font-size: 12px; font-weight: 400; letter-spacing: 0;
@@ -75,21 +70,27 @@ h1,h2,h3 { font-weight: 500; margin: 0; }
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--r-card);
-  padding: 20px 24px;
+  padding: 22px 24px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04);
 }
 
 button {
   font: inherit; font-size: 14px;
   padding: 6px 14px;
-  background: transparent;
+  background: var(--surface-sub);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--r-ctrl);
   cursor: pointer;
+  transition: background .12s, color .12s;
 }
-button:hover { background: var(--surface-sub); }
+button:hover { background: color-mix(in srgb, var(--text) 9%, var(--surface)); }
+button:disabled { opacity: .45; cursor: default; }
+/* 控えめなボタン（見出し横の「追加」など）。地の色を持たない */
+button.ghost { background: none; color: var(--text-muted); padding: 4px 10px; font-size: 13px; }
+button.ghost:hover { background: var(--surface-sub); color: var(--text); }
 
 :focus-visible {
   outline: 2px solid var(--accent);

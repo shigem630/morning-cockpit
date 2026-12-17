@@ -12,6 +12,11 @@ interface Props {
 /** 直近何日ぶんを出すか。週2回の調査なので2週間＝4回ぶん。 */
 const WINDOW_DAYS = 14;
 
+/** 直近2週間で、まだ見ていない件数（折りたたみの見出しに出す）。 */
+export function countUnseen(rows: News[], today: YMD): number {
+  return rows.filter((r) => daysBetween(r.date, today) <= WINDOW_DAYS && !r.seenAt).length;
+}
+
 /** 競合校の動き。まだ見ていないものを上に、新しい順。 */
 export default function CompetitorNews({ today, rows, onSeen }: Props) {
   const [showSeen, setShowSeen] = useState(false);
@@ -24,7 +29,7 @@ export default function CompetitorNews({ today, rows, onSeen }: Props) {
 
   return (
     <div className="card">
-      <SectionTitle note="競合校の新しい動き（月・木に自動で調べます。直近2週間）">競合の動き</SectionTitle>
+      <SectionTitle note="月・木に自動更新">競合の動き</SectionTitle>
       {list.length === 0 && (
         <p className="more" style={{ marginTop: 0 }}>
           {recent.length === 0 ? '直近2週間の新しい動きはありません。' : 'すべて見ました。'}

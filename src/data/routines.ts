@@ -16,7 +16,5 @@ export const ROUTINES: Routine[] = [
   { id: 'jobcan',      label: 'ジョブカンの承認',       cadence: 'daily' },
   { id: 'touchon',     label: 'タッチオンタイムの確認', cadence: 'daily' },
   { id: 'report',      label: '日報の確認',             cadence: 'daily' },
-  { id: 'entry-data',  label: '申込データの更新',       cadence: 'weekly' },
-  { id: 'kintai-mid',  label: '勤怠の中間確認',         cadence: 'monthly-mid' },
   { id: 'kintai-end',  label: '月末の勤怠締め',         cadence: 'monthly-end' },
 ];

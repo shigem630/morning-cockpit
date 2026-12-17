@@ -122,8 +122,8 @@ export default function StalledList(p: Props) {
   return (
     <div className="card">
       <div className="rowbar">
-        <SectionTitle note="依頼したまま回答が届いていない案件">回答待ち</SectionTitle>
-        <button onClick={() => setAdding((v) => !v)}>{adding ? 'キャンセル' : '追加'}</button>
+        <SectionTitle>回答待ち</SectionTitle>
+        <button className="ghost" onClick={() => setAdding((v) => !v)}>{adding ? 'キャンセル' : '＋ 追加'}</button>
       </div>
 
       {adding && (
