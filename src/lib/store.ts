@@ -287,7 +287,9 @@ export function useMailMeta(): MailMeta | null {
 
 /** ボタンを押した。「自分」はやることへ、「任せる」は返事待ちへ、同じ一括書き込みで入れる。
     途中で失敗して「決めたのに、どこにも入っていない」が起きないようにするため。 */
-export async function decideInbox(item: InboxItem, decision: InboxDecision, today: YMD) {
+export async function decideInbox(item: InboxItem, decision: InboxDecision, today: YMD, who?: string) {
+  // 「👥 人に頼む」で名前を入れたときは、その人を依頼先にする
+  if (who) item = { ...item, who };
   const b = writeBatch(db);
   const patch: Partial<InboxItem> = { decision, decidedAt: today };
   // ロードマップから足すものは【改革】を付ける（改革の地図の数え方に合わせる）

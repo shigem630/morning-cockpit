@@ -7,7 +7,7 @@ interface Props {
   rows: InboxItem[];
   meta: MailMeta | null;
   masked: boolean;
-  onDecide: (item: InboxItem, d: InboxDecision) => void;
+  onDecide: (item: InboxItem, d: InboxDecision, who?: string) => void;
   onUndo: (item: InboxItem) => void;
 }
 
@@ -34,7 +34,7 @@ function mainAction(g: InboxGroup): { key: InboxDecision; label: string } {
 }
 const DECIDED_LABEL: Record<InboxDecision, string> = {
   self: '✅ やることへ', delegate: '👀 返事待ちへ', ai: '🤖 AIへ', drop: '✕ 不要',
-  resolve: '✅ 済み', nudged: '📣 声をかけた', apply: '🗺️ ロードマップに合わせた',
+  resolve: '✅ 済み', nudged: '📣 声をかけた', apply: '🗺️ ロードマップに合わせた', link: '🔗 結びつけた',
 };
 
 /** ロードマップとのずれの種類ごとのボタン（2026-12-18）。ロードマップを正とする */
@@ -42,7 +42,10 @@ function roadmapButtons(r: InboxItem): { key: InboxDecision; label: string }[] {
   switch (r.roadmapKind) {
     case 'missing': {
       const mine = (r.who ?? '').startsWith('重村');
-      return [mine ? { key: 'self', label: '✅ やることへ' } : { key: 'delegate', label: '👀 返事待ちで見張る' }];
+      const b: { key: InboxDecision; label: string }[] = [];
+      if (r.matchId) b.push({ key: 'link', label: `🔗 すでにある「${r.matchTitle ?? ''}」と同じ` });
+      b.push(mine ? { key: 'self', label: '✅ やることへ' } : { key: 'delegate', label: '👀 返事待ちで見張る' });
+      return b;
     }
     case 'markDone': return [{ key: 'ai', label: '📝 ロードマップに完了と書く' }];
     case 'dueDiff': return [{ key: 'apply', label: '📅 期日をロードマップに合わせる' }];
@@ -98,6 +101,9 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
   const [showDecided, setShowDecided] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  // 「👥 人に頼む」で名前を入れている件（2026-12-18 先生の声「人にお願いするものもある」）
+  const [askWho, setAskWho] = useState<string | null>(null);
+  const [whoText, setWhoText] = useState('');
   const open = rows.filter((r) => !r.decision);
   // 「AIへ」は下書きを見るまで残す
   // ロードマップに完了と書く（decision=ai）は夜にプログラムが書くだけなので、下書き待ちには並べない
@@ -159,6 +165,7 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                       {r.aiCan && <div className="ib-ai">🤖 {r.aiCan}</div>}
                     </div>
                   )}
+                  {r.context && <div className="ib-who">📖 {r.context}</div>}
                   {r.draft && g.key === 'nudge' && <pre className="inbox-draft">{r.draft}</pre>}
                   <div className="ib-btns" role="group" aria-label="どうするか">
                     {g.key === 'nudge' ? (
@@ -183,8 +190,24 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                         )}
                       </>
                     )}
+                    {(MINE.includes(g.key) || (g.key === 'roadmap' && r.roadmapKind === 'missing')) && askWho !== r.id && (
+                      <button className="ib-btn" onClick={() => { setAskWho(r.id); setWhoText(''); }}>👥 人に頼む</button>
+                    )}
                     <button className="ib-x" onClick={() => onDecide(r, 'drop')} title="不要（受信箱から外す）" aria-label="不要">✕</button>
                   </div>
+                  {askWho === r.id && (
+                    <form className="ib-ask" onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!whoText.trim()) return;
+                      onDecide(r, 'delegate', whoText.trim());
+                      setAskWho(null);
+                    }}>
+                      <input className="textin" autoFocus placeholder="誰に（例：レイ先生）" value={whoText}
+                        onChange={(e) => setWhoText(e.target.value)} />
+                      <button className="ib-btn main" type="submit">👀 頼んで見張る</button>
+                      <button className="linkish" type="button" onClick={() => setAskWho(null)}>やめる</button>
+                    </form>
+                  )}
                 </div>
               );
             })}

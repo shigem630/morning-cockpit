@@ -601,3 +601,5 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
 
 .slot-inbox { margin-top:14px; }
 .slot-inbox > .card { margin:0; }
+.ib-ask { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px; }
+.ib-ask .textin { flex:1 1 160px; min-width:0; }

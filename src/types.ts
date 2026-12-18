@@ -84,7 +84,9 @@ export type InboxGroup = 'top' | 'waiting' | 'promise' | 'delegated' | 'quick'
   | 'roadmap';
 export type RoadmapKind = 'missing' | 'markDone' | 'dueDiff' | 'stillOpen';
 /** apply＝ロードマップに合わせて司令塔の期日を直す／残っている項目を閉じる */
-export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged' | 'apply';
+export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged' | 'apply'
+  /** すでにある同じ項目と結びつける（ロードマップとのずれ） */
+  | 'link';
 export interface InboxItem {
   id: string;
   group: InboxGroup;
@@ -114,6 +116,12 @@ export interface InboxItem {
   roadmapKind?: RoadmapKind;
   /** 「ロードマップに完了と書く」を夜に反映した日 */
   appliedAt?: YMD;
+  /** 何のための作業か（ロードマップの記述からAIが1行で） */
+  context?: string;
+  /** すでにある同じ項目（AIが見つけたもの） */
+  matchKind?: 'task' | 'stalled';
+  matchId?: string;
+  matchTitle?: string;
   /** 「声をかけた」を押した日（戻すときに消す） */
   nudgedOn?: YMD;
   /** 「AIへ」で夜に作られた下書き（nudge は最初から付いている）。送信は先生の手で */

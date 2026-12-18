@@ -511,7 +511,7 @@ function Cockpit({ user }: { user: User }) {
         {/* 判断の受信箱（2026-12-18）。夜の仕分けの結果を、ボタン1つで決める */}
         <div className="slot slot-inbox"><InboxBox
           today={today} rows={inbox} meta={mailMeta} masked={masked}
-          onDecide={(item, d) => decideInbox(item, d, today)}
+          onDecide={(item, d, who) => decideInbox(item, d, today, who)}
           onUndo={(item) => undoInbox(item, today)}
         /></div>
 
