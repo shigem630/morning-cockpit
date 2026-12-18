@@ -22,7 +22,7 @@ const GROUPS: { key: InboxGroup; icon: string; label: string }[] = [
   { key: 'delegated', icon: '👥', label: '任せた仕事' },
   { key: 'quick', icon: '⚡', label: 'すぐ済む' },
   { key: 'roadmap', icon: '🗺️', label: 'ロードマップとのずれ' },
-  { key: 'improve', icon: '🔧', label: '仕組みの改善案（週1回）' },
+  { key: 'improve', icon: '🔧', label: '仕組みと文章の改善案' },
 ];
 /** ボタンは欄ごとに最小限（2026-12-18 先生の声「返事待ちは4択に分けられない」「ボタンを減らして」）。
     先生のボール（最優先・約束・すぐ済む）→「やることへ」、相手のボール（返事待ち・任せた）→「見張る」。
