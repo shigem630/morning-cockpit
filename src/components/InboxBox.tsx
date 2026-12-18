@@ -22,6 +22,7 @@ const GROUPS: { key: InboxGroup; icon: string; label: string }[] = [
   { key: 'delegated', icon: '👥', label: '任せた仕事' },
   { key: 'quick', icon: '⚡', label: 'すぐ済む' },
   { key: 'roadmap', icon: '🗺️', label: 'ロードマップとのずれ' },
+  { key: 'improve', icon: '🔧', label: '仕組みの改善案（週1回）' },
 ];
 /** ボタンは欄ごとに最小限（2026-12-18 先生の声「返事待ちは4択に分けられない」「ボタンを減らして」）。
     先生のボール（最優先・約束・すぐ済む）→「やることへ」、相手のボール（返事待ち・任せた）→「見張る」。
@@ -34,7 +35,7 @@ function mainAction(g: InboxGroup): { key: InboxDecision; label: string } {
 }
 const DECIDED_LABEL: Record<InboxDecision, string> = {
   self: '✅ やることへ', delegate: '👀 返事待ちへ', ai: '🤖 AIへ', drop: '✕ 不要',
-  resolve: '✅ 済み', nudged: '📣 声をかけた', apply: '🗺️ ロードマップに合わせた', link: '🔗 結びつけた',
+  resolve: '✅ 済み', nudged: '📣 声をかけた', apply: '🗺️ ロードマップに合わせた', link: '🔗 結びつけた', adopt: '🔧 採用',
 };
 
 /** ロードマップとのずれの種類ごとのボタン（2026-12-18）。ロードマップを正とする */
@@ -144,7 +145,7 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
             <h4 className="ib-h"><span className="ib-icon">{g.icon}</span>{g.label}<span className="ib-n">{list.length}</span></h4>
             {list.map((r) => {
               // 最優先はいつも詳しく。ほかは題名を押したときだけ
-              const detail = g.key === 'top' || openId === r.id;
+              const detail = g.key === 'top' || g.key === 'improve' || openId === r.id;
               return (
                 <div className="ib-item" key={r.id}>
                   <button className="ib-row" onClick={() => setOpenId(openId === r.id ? null : r.id)}
@@ -165,7 +166,7 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                       {r.aiCan && <div className="ib-ai">🤖 {r.aiCan}</div>}
                     </div>
                   )}
-                  {r.context && <div className="ib-who">📖 {r.context}</div>}
+                  {r.context && <div className="ib-who">{g.key === 'improve' ? '📊' : '📖'} {r.context}</div>}
                   {r.draft && g.key === 'nudge' && <pre className="inbox-draft">{r.draft}</pre>}
                   <div className="ib-btns" role="group" aria-label="どうするか">
                     {g.key === 'nudge' ? (
@@ -175,6 +176,8 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                       </>
                     ) : g.key === 'resolved' ? (
                       <button className="ib-btn main" onClick={() => onDecide(r, 'resolve')}>✅ 済みにする</button>
+                    ) : g.key === 'improve' ? (
+                      <button className="ib-btn main" onClick={() => onDecide(r, 'adopt')}>✅ 採用する</button>
                     ) : g.key === 'roadmap' ? (
                       roadmapButtons(r).map((b) => (
                         <button key={b.key} className="ib-btn main" onClick={() => onDecide(r, b.key)}>{b.label}</button>
@@ -249,7 +252,8 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
         <div className="ib-done" key={r.id}>
           <span>
             {r.group === 'roadmap' && r.decision === 'ai' ? '📝 今夜ロードマップに書きます'
-              : r.appliedAt ? '📝 ロードマップに書きました'
+              : r.appliedAt ? (r.group === 'improve' ? '🔧 反映しました' : '📝 ロードマップに書きました')
+                : r.decision === 'adopt' ? '🔧 採用（今夜反映）'
                 : r.decision && DECIDED_LABEL[r.decision]}　{r.title}
           </span>
           {/* 合わせた・書いたものは戻せない（元の値を持っていない）ので、戻すを出さない */}

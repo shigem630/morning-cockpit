@@ -81,12 +81,16 @@ export type InboxGroup = 'top' | 'waiting' | 'promise' | 'delegated' | 'quick'
   /** 返事待ちの声かけの日が来た（下書き付き） */
   | 'nudge'
   /** 改革ロードマップ（5-2章）と司令塔のずれ（roadmap-check.mjs が出す） */
-  | 'roadmap';
+  | 'roadmap'
+  /** 週1回の振り返りでAIが出す、仕組みの改善案（2026-12-18） */
+  | 'improve';
 export type RoadmapKind = 'missing' | 'markDone' | 'dueDiff' | 'stillOpen';
 /** apply＝ロードマップに合わせて司令塔の期日を直す／残っている項目を閉じる */
 export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged' | 'apply'
   /** すでにある同じ項目と結びつける（ロードマップとのずれ） */
-  | 'link';
+  | 'link'
+  /** 改善案を採用する（翌晩の夜の仕分けが反映） */
+  | 'adopt';
 export interface InboxItem {
   id: string;
   group: InboxGroup;
