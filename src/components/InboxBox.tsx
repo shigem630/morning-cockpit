@@ -130,7 +130,13 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                     <span className="ib-what">{r.title}</span>
                     <DuePill today={today} due={r.dueDate} />
                   </button>
-                  {r.who && <div className="ib-who">👤 <span className={masked ? 'masked' : undefined}>{r.who}</span></div>}
+                  {(r.who || r.meeting) && (
+                    <div className="ib-who">
+                      {r.who && <>👤 <span className={masked ? 'masked' : undefined}>{r.who}</span></>}
+                      {r.who && r.meeting && '　'}
+                      {r.meeting && <>🎙 {r.meeting}（{formatShort(r.mailDate)}）</>}
+                    </div>
+                  )}
                   {detail && (
                     <div className="ib-detail">
                       <div>➡️ {r.next}</div>

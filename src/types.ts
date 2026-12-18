@@ -94,6 +94,8 @@ export interface InboxItem {
   mailDate: YMD;
   /** 先生が送ったメールから拾ったものか */
   sent?: boolean;
+  /** 会議録音から拾ったときの会議名（2026-12-18） */
+  meeting?: string;
   createdAt: YMD;
   decision?: InboxDecision;
   decidedAt?: YMD;
