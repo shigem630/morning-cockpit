@@ -6,13 +6,17 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { CompetitorNews, DayLog, Mindset, Stalled, Task } from '../types';
+import type {
+  CompetitorNews, DayLog, InboxDecision, InboxItem, MailMeta, Mindset, Stalled, Task,
+} from '../types';
 import type { YMD } from './dates';
 
 const ROOT = ['cockpit', 'main'] as const;
 export const tasksCol = () => collection(db, ROOT[0], ROOT[1], 'tasks');
 export const stalledCol = () => collection(db, ROOT[0], ROOT[1], 'stalled');
 export const competitorCol = () => collection(db, ROOT[0], ROOT[1], 'competitorNews');
+export const inboxCol = () => collection(db, ROOT[0], ROOT[1], 'inbox');
+export const mailMetaDoc = () => doc(db, ROOT[0], ROOT[1], 'meta', 'mail');
 export const mindsetCol = () => collection(db, ROOT[0], ROOT[1], 'mindsets');
 export const logDoc = (date: YMD) => doc(db, ROOT[0], ROOT[1], 'logs', date);
 
@@ -64,6 +68,7 @@ function useCollection<T>(
 export function useTasks() { return useCollection<Task>(tasksCol, 'tasks'); }
 export function useStalled() { return useCollection<Stalled>(stalledCol, 'stalled'); }
 export function useCompetitorNews() { return useCollection<CompetitorNews>(competitorCol, 'competitorNews'); }
+export function useInbox() { return useCollection<InboxItem>(inboxCol, 'inbox'); }
 export function useMindsets() { return useCollection<Mindset>(mindsetCol, 'mindsets'); }
 
 /** 前日の記録だけを読む（今朝の候補を決めるのに使う。書き込みはしない） */
@@ -269,4 +274,60 @@ export async function setMindsetLearned(id: string, day: YMD | null) {
 /** 消すのは論理削除（バックアップから戻せるように）。 */
 export async function deleteMindset(id: string, today: YMD) {
   await updateDoc(doc(mindsetCol(), id), { deletedAt: today });
+}
+
+/* ───── 判断の受信箱（2026-12-18） ───── */
+
+/** 夜の仕分けの記録。無ければ null（まだ一度も動いていない）。 */
+export function useMailMeta(): MailMeta | null {
+  const [m, setM] = useState<MailMeta | null>(null);
+  useEffect(() => onSnapshot(mailMetaDoc(), (s) => setM(s.exists() ? (s.data() as MailMeta) : null)), []);
+  return m;
+}
+
+/** ボタンを押した。「自分」はやることへ、「任せる」は返事待ちへ、同じ一括書き込みで入れる。
+    途中で失敗して「決めたのに、どこにも入っていない」が起きないようにするため。 */
+export async function decideInbox(item: InboxItem, decision: InboxDecision, today: YMD) {
+  const b = writeBatch(db);
+  const patch: Partial<InboxItem> = { decision, decidedAt: today };
+  if (decision === 'self') {
+    const id = crypto.randomUUID();
+    const t: Omit<Task, 'id'> = { title: item.title, important: item.group === 'top', createdAt: today };
+    if (item.dueDate) t.dueDate = item.dueDate;
+    b.set(doc(tasksCol(), id), t);
+    patch.taskId = id;
+  } else if (decision === 'delegate') {
+    const id = crypto.randomUUID();
+    const s: Omit<Stalled, 'id'> = {
+      who: item.who || '（相手）', what: item.title, requestedAt: item.mailDate || today, nudges: [],
+    };
+    if (item.dueDate) s.dueDate = item.dueDate;
+    b.set(doc(stalledCol(), id), s);
+    patch.stalledId = id;
+  } else if (decision === 'resolve' && item.targetStalledId) {
+    b.update(doc(stalledCol(), item.targetStalledId), { resolvedAt: today, outcome: 'done' });
+  } else if (decision === 'nudged' && item.targetStalledId) {
+    b.update(doc(stalledCol(), item.targetStalledId), { nudges: arrayUnion(today) });
+    patch.nudgedOn = today;
+  }
+  b.update(doc(inboxCol(), item.id), patch);
+  await b.commit();
+}
+
+/** 決めたのを戻す。作ったやること・返事待ちは消さずに「削除済み／取り下げ」にする。 */
+export async function undoInbox(item: InboxItem, today: YMD) {
+  const b = writeBatch(db);
+  if (item.taskId) b.update(doc(tasksCol(), item.taskId), { deletedAt: today });
+  if (item.stalledId) b.update(doc(stalledCol(), item.stalledId), { resolvedAt: today, outcome: 'dropped' });
+  if (item.decision === 'resolve' && item.targetStalledId) {
+    b.update(doc(stalledCol(), item.targetStalledId), { resolvedAt: deleteField(), outcome: deleteField() });
+  }
+  if (item.nudgedOn && item.targetStalledId) {
+    b.update(doc(stalledCol(), item.targetStalledId), { nudges: arrayRemove(item.nudgedOn) });
+  }
+  b.update(doc(inboxCol(), item.id), {
+    decision: deleteField(), decidedAt: deleteField(), taskId: deleteField(), stalledId: deleteField(),
+    nudgedOn: deleteField(),
+  });
+  await b.commit();
 }

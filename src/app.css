@@ -220,7 +220,7 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
   .cockpit { display:flex; flex-direction:column; gap:12px; }
   .cockpit .cols, .cockpit .stack { display:contents; }
   .cockpit > .banner, .cockpit > .card { margin-bottom:0 !important; }
-  .slot-mind { order:0; } .slot-focus { order:1; } .slot-attn { order:2; } .slot-tasks { order:3; } .slot-more { order:9; }
+  .slot-mind { order:0; } .slot-focus { order:1; } .slot-attn { order:2; } .slot-inbox { order:2; } .slot-tasks { order:3; } .slot-more { order:9; }
 
   /* 下のタブで区分を切り替える。選んでいる区分だけを出す。
      「重要・緊急でない」はタスク一覧と中身が重なるので、スマホでは出さない。 */
@@ -228,6 +228,7 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
   .cockpit[data-tab="tasks"] .slot-mind,
   .cockpit[data-tab="tasks"] .slot-focus,
   .cockpit[data-tab="tasks"] .slot-attn,
+  .cockpit[data-tab="tasks"] .slot-inbox,
   .cockpit[data-tab="tasks"] .slot-tasks,
   .cockpit[data-tab="schedule"] .slot-schedule,
   .cockpit[data-tab="schedule"] .slot-more,
@@ -549,3 +550,54 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
   .mind-items { order:3; flex-basis:100%; }
   .mind-tools { margin-left:auto; }
 }
+
+/* 判断の受信箱（2026-12-18。見やすさのため同日に作り直し） */
+.inbox { --g: var(--text-muted); }
+.ib-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+.ib-title { font-size:17px; font-weight:700; margin:0; display:flex; align-items:center; gap:8px; }
+.ib-count { font-size:12px; font-weight:700; color:#fff; background:var(--accent); border-radius:999px; padding:1px 8px; }
+.ib-stamp { font-size:12px; color:var(--text-muted); white-space:nowrap; }
+.ib-warn { margin:4px 0 8px; }
+.ib-empty { margin:6px 0 0; color:var(--text-muted); }
+
+.ib-group { margin-top:14px; }
+.g-top { --g: var(--alert); } .g-promise { --g: var(--accent); } .g-waiting { --g: var(--warn); }
+.g-delegated { --g: #3F6FB5; } .g-nudge { --g: #D2691E; } .g-resolved { --g: var(--done); } .g-quick { --g: var(--done); } .g-ai { --g: #7A5CC4; }
+.ib-h { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:700; color:var(--g); margin:0 0 6px; }
+.ib-icon { font-size:16px; }
+.ib-n { font-size:12px; color:var(--g); background:color-mix(in srgb, var(--g) 12%, var(--surface)); border-radius:999px; padding:0 7px; }
+
+.ib-item {
+  border-left:4px solid var(--g); background:color-mix(in srgb, var(--g) 5%, var(--surface));
+  border-radius:var(--r-ctrl); padding:10px 12px; margin-bottom:8px;
+}
+.ib-row { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; width:100%;
+  border:0; background:none; padding:0; text-align:left; font:inherit; color:inherit; cursor:pointer; }
+.ib-row.static { cursor:default; }
+.ib-what { font-weight:600; line-height:1.45; }
+.ib-who { font-size:13px; color:var(--text-muted); margin-top:3px; }
+.ib-detail { font-size:14px; margin-top:6px; line-height:1.55; display:flex; flex-direction:column; gap:3px; }
+.ib-ai { color:var(--text-muted); }
+
+.ib-pill { flex:none; font-size:12px; white-space:nowrap; padding:1px 8px; border-radius:999px;
+  background:var(--surface-sub); color:var(--text-muted); }
+.ib-pill.warm { background:color-mix(in srgb, var(--warn) 15%, var(--surface)); color:var(--warn); font-weight:600; }
+.ib-pill.hot { background:var(--alert); color:#fff; font-weight:700; }
+
+.ib-btns { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.ib-btn { display:inline-flex; align-items:center; gap:4px; font-size:13px; padding:4px 10px;
+  border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--text); cursor:pointer; }
+.ib-btn:hover { border-color:var(--g); }
+.ib-btn.main { border-color:color-mix(in srgb, var(--g) 50%, var(--border)); font-weight:600; }
+.ib-x { margin-left:auto; border:0; background:none; color:var(--text-muted); font-size:14px; padding:4px 6px; cursor:pointer; border-radius:999px; }
+.ib-x:hover { color:var(--text); background:var(--surface-sub); }
+
+.ib-more { display:block; margin-top:10px; font-size:13px; }
+.ib-done { display:flex; justify-content:space-between; gap:8px; font-size:13px; color:var(--text-muted); padding:4px 0; }
+.inbox-draft {
+  white-space:pre-wrap; font-family:inherit; font-size:14px; line-height:1.6;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--r-ctrl); padding:10px 12px; margin:8px 0 0;
+}
+
+.slot-inbox { margin-top:14px; }
+.slot-inbox > .card { margin:0; }

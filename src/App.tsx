@@ -11,6 +11,7 @@ import {
   resolveStalled, restoreTask, setFocus, setStalledDue, setWorked, toggleCheck, unnudge,
   updateTask, useDayLog, useRecentLogs, useStalled, useTasks, useYesterdayLog,
   setCompetitorSeen, useCompetitorNews,
+  decideInbox, undoInbox, useInbox, useMailMeta,
   addMindset, editMindset, setMindsetLearned, deleteMindset, useMindsets,
 } from './lib/store';
 import {
@@ -35,6 +36,7 @@ import TaskList from './components/TaskList';
 import YearView from './components/YearView';
 import CompetitorNews, { countUnseen } from './components/CompetitorNews';
 import MindsetBar from './components/MindsetBar';
+import InboxBox from './components/InboxBox';
 
 const nowHHMM = () =>
   new Intl.DateTimeFormat('en-GB', {
@@ -109,6 +111,8 @@ function Cockpit({ user }: { user: User }) {
   const [stalled, stalledSync] = useStalled();
   const [competitorNews] = useCompetitorNews();
   const [mindsets] = useMindsets();
+  const [inbox] = useInbox();
+  const mailMeta = useMailMeta();
   const [log, logSync] = useDayLog(today);
   const recent = useRecentLogs(useMemo(() => last30Days(today), [today]));
 
@@ -503,6 +507,13 @@ function Cockpit({ user }: { user: User }) {
           <Warnings today={today} overlaps={overlaps} notFocused={notFocused} sleeping={sleeping} />
           {review && <WeekReviewCard r={review} />}
         </div>
+
+        {/* 判断の受信箱（2026-12-18）。夜の仕分けの結果を、ボタン1つで決める */}
+        <div className="slot slot-inbox"><InboxBox
+          today={today} rows={inbox} meta={mailMeta} masked={masked}
+          onDecide={(item, d) => decideInbox(item, d, today)}
+          onUndo={(item) => undoInbox(item, today)}
+        /></div>
 
         <div className="cols">
           <div className="slot slot-stalled"><StalledList

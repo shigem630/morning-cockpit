@@ -72,3 +72,48 @@ export interface Mindset {
   learnedAt?: YMD;
   deletedAt?: YMD;
 }
+
+/** 判断の受信箱（2026-12-18 段階1）。書き込みは Mac mini の夜の仕分け（inbox-push.mjs）から。
+    メール本文は入れない。要約・期限・次の一手だけ。画面では先生が4つのボタンで決める。 */
+export type InboxGroup = 'top' | 'waiting' | 'promise' | 'delegated' | 'quick'
+  /** 返事待ちの相手から返事・報告が届いたらしい（済みにするか聞く） */
+  | 'resolved'
+  /** 返事待ちの声かけの日が来た（下書き付き） */
+  | 'nudge';
+export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged';
+export interface InboxItem {
+  id: string;
+  group: InboxGroup;
+  title: string;
+  /** 次にやること（1行） */
+  next: string;
+  who?: string;
+  dueDate?: YMD;
+  /** AIにできること（例：報告メールの下書き） */
+  aiCan?: string;
+  mailDate: YMD;
+  /** 先生が送ったメールから拾ったものか */
+  sent?: boolean;
+  createdAt: YMD;
+  decision?: InboxDecision;
+  decidedAt?: YMD;
+  /** 「自分」で作ったやること／「任せる」で作った返事待ちの id（戻すときに使う） */
+  taskId?: string;
+  stalledId?: string;
+  /** resolved / nudge の対象になる返事待ちの id */
+  targetStalledId?: string;
+  /** 「声をかけた」を押した日（戻すときに消す） */
+  nudgedOn?: YMD;
+  /** 「AIへ」で夜に作られた下書き（nudge は最初から付いている）。送信は先生の手で */
+  draft?: string;
+  draftAt?: YMD;
+}
+
+/** 夜の仕分けの記録（cockpit/main/meta/mail） */
+export interface MailMeta {
+  exportedAt?: string;
+  nightRunAt?: string;
+  dropped?: number;
+  logged?: number;
+  candidates?: number;
+}

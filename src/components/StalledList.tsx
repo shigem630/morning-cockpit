@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Stalled } from '../types';
 import {
-  businessDaysAfter, businessDaysBefore, dayCount, daysBetween, formatShort, type YMD,
+  addDays, businessDaysAfter, businessDaysBefore, dayCount, daysBetween, formatShort, type YMD,
 } from '../lib/dates';
 import SectionTitle from './SectionTitle';
 
@@ -31,11 +31,19 @@ type Plan =
   | { kind: 'over'; days: number }          // 期限を過ぎている
   | { kind: 'now'; left: number }           // 今日、声をかける日
   | { kind: 'wait'; days: number }          // あと何日で声をかける日になるか
-  | { kind: 'age'; days: number };          // 期限なし。放置日数で見る
+  | { kind: 'age'; days: number; wait: number };  // 期限なし。放置日数で見る。wait=催促まであと何日（0なら今日）
+
+/** 期限なしの件は、頼んでからこの日数で声をかける日にする（2026-12-18 先生と決定）。
+    声をかけたあとも、同じ日数をあけて次を出す。 */
+const NO_DUE_NUDGE_DAYS = 7;
 
 /** いつ声をかければよいかを1つに決める。画面はこの結果を出すだけにする。 */
 function plan(r: Stalled, today: YMD): Plan {
-  if (!r.dueDate) return { kind: 'age', days: dayCount(r.requestedAt, today) };
+  if (!r.dueDate) {
+    const last = r.nudges.length ? [...r.nudges].sort().at(-1)! : r.requestedAt;
+    const wait = Math.max(0, daysBetween(today, addDays(last, NO_DUE_NUDGE_DAYS)));
+    return { kind: 'age', days: dayCount(r.requestedAt, today), wait };
+  }
 
   const left = daysBetween(today, r.dueDate);
   if (left < 0) return { kind: 'over', days: -left };
@@ -156,7 +164,7 @@ export default function StalledList(p: Props) {
 
       {shown.map((r) => {
         const pl = plan(r, p.today);
-        const wantsRed = pl.kind === 'over' || (pl.kind === 'age' && pl.days >= 7);
+        const wantsRed = pl.kind === 'over' || (pl.kind === 'age' && pl.wait === 0);
         const red = wantsRed && budget > 0;
         if (red) budget--;
         const nudgedToday = r.nudges.includes(p.today);
@@ -232,7 +240,9 @@ export default function StalledList(p: Props) {
                   )}
                   {pl.kind === 'age' && (
                     <>
-                      <span className={red ? 'd7' : pl.days >= 3 ? 'd3' : 'd0'}>{pl.days}日目</span>
+                      {pl.wait === 0
+                        ? <span className={red ? 'd7' : 'due-soon'}>本日、催促（頼んで{pl.days}日目）</span>
+                        : <span className="due-far">{pl.days}日目・催促まで残り{pl.wait}日</span>}
                       {'・'}
                       <button className="editdue"
                         onClick={() => { setDraft(''); setEditing(r.id); }}>期限を設定</button>
