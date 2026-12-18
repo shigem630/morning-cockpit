@@ -1,7 +1,6 @@
 import { daysBetween, formatLong, formatShort, type YMD } from '../lib/dates';
 import type { Overlap, WeekReview } from '../lib/warnings';
 import type { Task } from '../types';
-import SectionTitle from './SectionTitle';
 
 /** 寝ている仕事は、多いと読まなくなるので上から5件だけ出す。 */
 const SLEEP_VISIBLE = 5;
@@ -97,8 +96,15 @@ export default function Warnings({ today, overlaps, notFocused, sleeping }: Prop
 /** 週の振り返り。その週の最後の出勤日から日曜まで出す。 */
 export function WeekReviewCard({ r }: { r: WeekReview }) {
   return (
-    <div className="card attn">
-      <SectionTitle note={`${formatShort(r.from)}〜${formatShort(r.to)}`}>今週の振り返り</SectionTitle>
+    // 普段は1行にたたむ（2026-12-19 先生の指摘「あまり使わない」）。押すと開く。
+    <details className="card attn wr-fold">
+      <summary>
+        <span className="wr-k">今週の振り返り</span>
+        <span className="attn-left">
+          {formatShort(r.from)}〜{formatShort(r.to)}　終わった {r.done.length}件{r.carried.length > 0 && `・残っている ${r.carried.length}件`}
+        </span>
+      </summary>
+      <div className="wr-body">
       <div className="wr-nums">
         <div><b className="wr-done">{r.done.length}</b><span>終わった</span></div>
         <div><b>{r.added}</b><span>新しく入れた</span></div>
@@ -115,6 +121,7 @@ export function WeekReviewCard({ r }: { r: WeekReview }) {
           </ul>
         </div>
       )}
-    </div>
+      </div>
+    </details>
   );
 }

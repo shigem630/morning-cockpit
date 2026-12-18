@@ -483,31 +483,6 @@ function Cockpit({ user }: { user: User }) {
           onDelete={(id) => deleteMindset(id, today)}
         /></div>
 
-        {tasks.length === 0 ? null : (
-          <div className="slot slot-focus"><FocusCard
-            today={today} candidate={candidate} chosen={chosen} log={log}
-            hasAnyTask={openTasks.length > 0} streak={streak} carriedOver={carriedOver}
-            onChoose={(id) => setFocus(today, { focusTaskId: id, focusResult: null })}
-            onSkip={() => setSkip((s) => s + 1)}
-            onReselect={() => clearFocus(today)}
-            onResult={(r) => {
-              setFocus(today, { focusResult: r, focusClosed: true });
-              if (r === 'done' && chosen) updateTask(chosen.id, { doneAt: today });
-            }}
-            onWhen={(w: WhenTag) => setFocus(today, { focusWhen: w })}
-            onCreateFirst={async (title) => {
-              const id = await addTask({ title, important: true, createdAt: today });
-              setFocus(today, { focusTaskId: id, focusResult: null });
-            }}
-          /></div>
-        )}
-
-        {/* 気をつけることは最優先のすぐ下。何も無い日は出ない */}
-        <div className="slot slot-attn">
-          <Warnings today={today} overlaps={overlaps} notFocused={notFocused} sleeping={sleeping} />
-          {review && <WeekReviewCard r={review} />}
-        </div>
-
         {/* 判断の受信箱（2026-12-18）。夜の仕分けの結果を、ボタン1つで決める */}
         <div className="slot slot-inbox"><InboxBox
           today={today} rows={inbox} meta={mailMeta} masked={masked}
@@ -557,15 +532,40 @@ function Cockpit({ user }: { user: User }) {
           </div>
         )}
 
+        {/* 気をつけること・今週の振り返り。どちらも普段は1行。何も無い日は出ない（2026-12-19 下へ移動） */}
+        <div className="slot slot-attn">
+          <Warnings today={today} overlaps={overlaps} notFocused={notFocused} sleeping={sleeping} />
+          {review && <WeekReviewCard r={review} />}
+        </div>
+
         <details id="more" className="slot slot-more" open={moreOpen}
           onToggle={(e) => toggleMore((e.currentTarget as HTMLDetailsElement).open)}>
           <summary>
             <span className="more-title">ときどき見るもの</span>
             <span className="note">
-              改革の地図・競合の動き{competitorUnseen > 0 && <b className="more-new">（競合の新着 {competitorUnseen}件）</b>}
+              本日の最優先・改革の地図・競合の動き{competitorUnseen > 0 && <b className="more-new">（競合の新着 {competitorUnseen}件）</b>}
             </span>
           </summary>
           <div className="more-body">
+            {/* 本日の最優先はあまり使わないので、ここへたたむ（2026-12-19 先生の指摘） */}
+            {tasks.length === 0 ? null : (
+              <div className="more-focus"><FocusCard
+                today={today} candidate={candidate} chosen={chosen} log={log}
+                hasAnyTask={openTasks.length > 0} streak={streak} carriedOver={carriedOver}
+                onChoose={(id) => setFocus(today, { focusTaskId: id, focusResult: null })}
+                onSkip={() => setSkip((s) => s + 1)}
+                onReselect={() => clearFocus(today)}
+                onResult={(r) => {
+                  setFocus(today, { focusResult: r, focusClosed: true });
+                  if (r === 'done' && chosen) updateTask(chosen.id, { doneAt: today });
+                }}
+                onWhen={(w: WhenTag) => setFocus(today, { focusWhen: w })}
+                onCreateFirst={async (title) => {
+                  const id = await addTask({ title, important: true, createdAt: today });
+                  setFocus(today, { focusTaskId: id, focusResult: null });
+                }}
+              /></div>
+            )}
             <RoadmapStrip today={today} onOpen={openRoadmap} />
             <CompetitorNews
               today={today} rows={competitorNews}

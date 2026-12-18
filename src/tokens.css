@@ -63,7 +63,7 @@ h1,h2,h3 { font-weight: 500; margin: 0; }
 /* 2026-12-17 左のピンクのしるしは外した（飾りが多く、ごちゃついて見えるため）。 */
 .sec .note {
   flex: none;
-  font-size: 12px; font-weight: 400; letter-spacing: 0;
+  font-size: 13px; font-weight: 400; letter-spacing: 0;
   color: var(--text-muted);
 }
 .sub { font-size: 14px; color: var(--text-muted); }

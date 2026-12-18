@@ -25,7 +25,8 @@ export default function TopBar(p: Props) {
   return (
     <div className="top">
       <div className="date">
-        {formatLong(p.today)}
+        {/* 西暦も出す（2026-12-19 先生の希望） */}
+        {p.today.slice(0, 4)}年{formatLong(p.today)}
         {hol && <span className="sub" style={{ marginLeft: 4 }}>{hol}</span>}
         {p.newsCount > 0 && (
           <button className="top-news" onClick={p.onNews}>競合の新着 {p.newsCount}件</button>
