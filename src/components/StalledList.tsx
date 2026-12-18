@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Stalled } from '../types';
 import {
-  addDays, businessDaysAfter, businessDaysBefore, dayCount, daysBetween, formatShort, type YMD,
+  addDays, businessDaysAfter, businessDaysBefore, dayCount, daysBetween, formatShort, isBusinessDay, type YMD,
 } from '../lib/dates';
 import SectionTitle from './SectionTitle';
 
@@ -57,6 +57,13 @@ function plan(r: Stalled, today: YMD): Plan {
   if (n <= 0) return { kind: 'now', left };
   if (left < 0) return { kind: 'over', days: -left };
   return { kind: 'wait', days: n };
+}
+
+/** 今日、受信箱に声かけを出すか（2026-12-19）。土日・祝日は出さず、次の営業日に出す */
+export function nudgeNow(r: Stalled, today: YMD): boolean {
+  if (r.resolvedAt || !isBusinessDay(today)) return false;
+  const p = plan(r, today);
+  return p.kind === 'now' || (p.kind === 'age' && p.wait === 0);
 }
 
 /** 期限があるものが先。近い順。期限なしは、頼んでから長い順であとに続く。 */

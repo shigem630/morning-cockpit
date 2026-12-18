@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import type { InboxDecision, InboxGroup, InboxItem, MailMeta } from '../types';
-import { daysBetween, formatShort, type YMD } from '../lib/dates';
+import { addDays, daysBetween, firstBusinessDayOnOrAfter, formatLong, formatShort, weekdayIndex, type YMD } from '../lib/dates';
 
 interface Props {
   today: YMD;
   rows: InboxItem[];
   meta: MailMeta | null;
   masked: boolean;
-  onDecide: (item: InboxItem, d: InboxDecision, who?: string) => void;
+  /** 今日が声かけの日の回答待ち（土日・まだ早いものは入らない） */
+  nudgeIds: Set<string>;
+  onDecide: (item: InboxItem, d: InboxDecision, who?: string, until?: YMD) => void;
   onUndo: (item: InboxItem) => void;
 }
 
@@ -36,6 +38,7 @@ function mainAction(g: InboxGroup): { key: InboxDecision; label: string } {
 const DECIDED_LABEL: Record<InboxDecision, string> = {
   self: '✅ やることへ', delegate: '👀 返事待ちへ', ai: '🤖 AIへ', drop: '✕ 不要',
   resolve: '✅ 済み', nudged: '📣 声をかけた', apply: '🗺️ ロードマップに合わせた', link: '🔗 結びつけた', adopt: '🔧 採用',
+  snooze: '⏸️ 保留', cancel: '🛑 やめた',
 };
 
 /** ロードマップとのずれの種類ごとのボタン（2026-12-18）。ロードマップを正とする */
@@ -53,6 +56,15 @@ function roadmapButtons(r: InboxItem): { key: InboxDecision; label: string }[] {
     case 'stillOpen': return [{ key: 'apply', label: '🗑️ 司令塔から外す' }];
     default: return [];
   }
+}
+
+/** 保留の戻り日：次の営業日と、来週はじめ（2026-12-19） */
+function snoozeDays(today: YMD): { next: YMD; week: YMD } {
+  const next = firstBusinessDayOnOrAfter(addDays(today, 1));
+  const toMon = (8 - weekdayIndex(today)) % 7 || 7;
+  let week = firstBusinessDayOnOrAfter(addDays(today, toMon));
+  if (week === next) week = firstBusinessDayOnOrAfter(addDays(today, toMon + 7));
+  return { next, week };
 }
 
 /** 書き出しが止まったとみなす時間。職場PCは毎晩書き出す想定 */
@@ -106,19 +118,36 @@ export function countUndecided(rows: InboxItem[]) {
   return rows.filter((r) => !r.decision).length;
 }
 
-export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }: Props) {
+export default function InboxBox({ today, rows, meta, masked, nudgeIds, onDecide, onUndo }: Props) {
   const [showDecided, setShowDecided] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   // 「👥 人に頼む」で名前を入れている件（2026-12-18 先生の声「人にお願いするものもある」）
   const [askWho, setAskWho] = useState<string | null>(null);
   const [whoText, setWhoText] = useState('');
-  const open = rows.filter((r) => !r.decision);
+  const [snoozeAt, setSnoozeAt] = useState<string | null>(null);
+  const [showSnoozed, setShowSnoozed] = useState(false);
+  const days = snoozeDays(today);
+  // 保留は戻り日が来たら、また決める件に戻る
+  const isOpen = (r: InboxItem) => !r.decision || (r.decision === 'snooze' && (r.snoozeUntil ?? '') <= today);
+  const snoozed = rows.filter((r) => r.decision === 'snooze' && (r.snoozeUntil ?? '') > today)
+    .sort((a, b) => (a.snoozeUntil ?? '').localeCompare(b.snoozeUntil ?? ''));
+  // 声かけは、今日が声かけの日のものだけ（土日・期限まで間があるものは出さない）。同じ相手の件は新しい1枚だけ
+  const nudgeSeen = new Set<string>();
+  const open = rows.filter(isOpen)
+    .filter((r) => r.group !== 'nudge' || (!!r.targetStalledId && nudgeIds.has(r.targetStalledId)))
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+    .filter((r) => {
+      if (r.group !== 'nudge') return true;
+      if (nudgeSeen.has(r.targetStalledId!)) return false;
+      nudgeSeen.add(r.targetStalledId!);
+      return true;
+    });
   // 「AIへ」は下書きを見るまで残す
   // ロードマップに完了と書く（decision=ai）は夜にプログラムが書くだけなので、下書き待ちには並べない
   const aiWaiting = rows.filter((r) => r.decision === 'ai' && r.group !== 'roadmap');
   const decided = rows
-    .filter((r) => r.decision && !aiWaiting.includes(r))
+    .filter((r) => r.decision && r.decision !== 'snooze' && !aiWaiting.includes(r))
     .sort((a, b) => ((a.decidedAt ?? '') < (b.decidedAt ?? '') ? 1 : -1))
     .slice(0, 20);
 
@@ -185,8 +214,12 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                       <>
                         <button className="ib-btn" onClick={() => copy(r)}>📋 {copied === r.id ? 'コピーしました' : 'コピー'}</button>
                         <button className="ib-btn main" onClick={() => onDecide(r, 'nudged')}>📣 声をかけた</button>
+                        {/* 今日は声をかけない。次の営業日にまた出る（2026-12-19） */}
+                        <button className="ib-btn" onClick={() => onDecide(r, 'snooze', undefined, days.next)}>🕐 明日にまわす</button>
                         {/* 電話で済んだ・もう来た など。回答待ちも終える（2026-12-19） */}
                         <button className="ib-btn" onClick={() => onDecide(r, 'resolve')}>✔️ もう済んだ</button>
+                        <button className="ib-btn" onClick={() => onDecide(r, 'cancel')}
+                          title="頼んだこと自体をやめる（回答待ちも閉じます）">🛑 やめる</button>
                       </>
                     ) : g.key === 'resolved' ? (
                       <button className="ib-btn main" onClick={() => onDecide(r, 'resolve')}>✅ 済みにする</button>
@@ -207,15 +240,33 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                         )}
                         {/* すでに終わっていた件。やることにも返事待ちにも入れずに閉じる（2026-12-19） */}
                         <button className="ib-btn" onClick={() => onDecide(r, 'resolve')}>✔️ もう済んだ</button>
+                        {snoozeAt !== r.id && (
+                          <button className="ib-btn" onClick={() => setSnoozeAt(r.id)}>⏸️ 保留</button>
+                        )}
+                        <button className="ib-btn" onClick={() => onDecide(r, 'cancel')}
+                          title="この件はやらないことにした">🛑 やめる</button>
                       </>
                     )}
                     {(MINE.includes(g.key) || (g.key === 'roadmap' && r.roadmapKind === 'missing')) && askWho !== r.id && (
                       <button className="ib-btn" onClick={() => { setAskWho(r.id); setWhoText(''); }}>👥 人に頼む</button>
                     )}
-                    <button className="ib-x" onClick={() => onDecide(r, 'drop')}
-                      title={g.key === 'nudge' ? '今回は声をかけない（次の声かけの日にまた出ます）' : '不要（受信箱から外す）'}
-                      aria-label={g.key === 'nudge' ? '今回は不要' : '不要'}>✕</button>
+                    {g.key !== 'nudge' && (
+                      <button className="ib-x" onClick={() => onDecide(r, 'drop')}
+                        title="不要（受信箱から外す）" aria-label="不要">✕</button>
+                    )}
                   </div>
+                  {snoozeAt === r.id && (
+                    <div className="ib-ask">
+                      <span className="ib-who">いつ戻す？</span>
+                      <button className="ib-btn" onClick={() => { onDecide(r, 'snooze', undefined, days.next); setSnoozeAt(null); }}>
+                        次の営業日 {formatLong(days.next)}</button>
+                      <button className="ib-btn" onClick={() => { onDecide(r, 'snooze', undefined, days.week); setSnoozeAt(null); }}>
+                        来週 {formatLong(days.week)}</button>
+                      <input className="textin ib-date" type="date" min={addDays(today, 1)} aria-label="日付を選ぶ"
+                        onChange={(e) => { if (e.target.value) { onDecide(r, 'snooze', undefined, e.target.value); setSnoozeAt(null); } }} />
+                      <button className="linkish" type="button" onClick={() => setSnoozeAt(null)}>やめる</button>
+                    </div>
+                  )}
                   {askWho === r.id && (
                     <form className="ib-ask" onSubmit={(e) => {
                       e.preventDefault();
@@ -260,6 +311,18 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
           ))}
         </section>
       )}
+
+      {snoozed.length > 0 && (
+        <button className="linkish ib-more" onClick={() => setShowSnoozed((v) => !v)}>
+          {showSnoozed ? '保留中を隠す' : `⏸️ 保留中（${snoozed.length}）`}
+        </button>
+      )}
+      {showSnoozed && snoozed.map((r) => (
+        <div className="ib-done" key={r.id}>
+          <span>⏸️ {formatShort(r.snoozeUntil!)}に戻る　{r.title}</span>
+          <button className="linkish" onClick={() => onUndo(r)}>今すぐ戻す</button>
+        </div>
+      ))}
 
       {decided.length > 0 && (
         <button className="linkish ib-more" onClick={() => setShowDecided((v) => !v)}>

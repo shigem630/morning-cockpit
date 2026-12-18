@@ -727,3 +727,6 @@ div.top { align-items:center; gap:14px; padding:20px 0 14px; }
   border-radius:6px; padding:3px 8px; display:inline-block; }
 .ib-pill.age { background:var(--surface); color:var(--text-muted); }
 @media (min-width: 761px) { .g-nudge .ib-hint { justify-self:start; } }
+
+/* 2026-12-19 保留の日付えらび */
+.ib-ask .ib-date { width:auto; max-width:160px; }

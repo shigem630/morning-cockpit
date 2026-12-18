@@ -29,7 +29,7 @@ import Warnings, { WeekReviewCard } from './components/Warnings';
 import {
   findNotFocused, findOverlaps, findSleeping, isWeekReviewDay, weekReview,
 } from './lib/warnings';
-import StalledList from './components/StalledList';
+import StalledList, { nudgeNow } from './components/StalledList';
 import RoutineChecks from './components/RoutineChecks';
 import TodaySchedule, { type CalState } from './components/TodaySchedule';
 import TaskList from './components/TaskList';
@@ -485,7 +485,8 @@ function Cockpit({ user }: { user: User }) {
         {/* 判断の受信箱（2026-12-18）。夜の仕分けの結果を、ボタン1つで決める */}
         <div className="slot slot-inbox"><InboxBox
           today={today} rows={inbox} meta={mailMeta} masked={masked}
-          onDecide={(item, d, who) => decideInbox(item, d, today, who)}
+          nudgeIds={new Set(stalled.filter((r) => nudgeNow(r, today)).map((r) => r.id))}
+          onDecide={(item, d, who, until) => decideInbox(item, d, today, who, until)}
           onUndo={(item) => undoInbox(item, today)}
         /></div>
 

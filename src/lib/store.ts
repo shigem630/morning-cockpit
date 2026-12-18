@@ -287,7 +287,7 @@ export function useMailMeta(): MailMeta | null {
 
 /** ボタンを押した。「自分」はやることへ、「任せる」は返事待ちへ、同じ一括書き込みで入れる。
     途中で失敗して「決めたのに、どこにも入っていない」が起きないようにするため。 */
-export async function decideInbox(item: InboxItem, decision: InboxDecision, today: YMD, who?: string) {
+export async function decideInbox(item: InboxItem, decision: InboxDecision, today: YMD, who?: string, until?: YMD) {
   // 「👥 人に頼む」で名前を入れたときは、その人を依頼先にする
   if (who) item = { ...item, who };
   const b = writeBatch(db);
@@ -310,6 +310,11 @@ export async function decideInbox(item: InboxItem, decision: InboxDecision, toda
     patch.stalledId = id;
   } else if (decision === 'resolve' && item.targetStalledId) {
     b.update(doc(stalledCol(), item.targetStalledId), { resolvedAt: today, outcome: 'done' });
+  } else if (decision === 'cancel' && item.targetStalledId) {
+    // 頼んだこと自体をやめる。回答待ちも「取り下げ」で閉じる
+    b.update(doc(stalledCol(), item.targetStalledId), { resolvedAt: today, outcome: 'dropped' });
+  } else if (decision === 'snooze' && until) {
+    patch.snoozeUntil = until;
   } else if (decision === 'nudged' && item.targetStalledId) {
     b.update(doc(stalledCol(), item.targetStalledId), { nudges: arrayUnion(today) });
     patch.nudgedOn = today;
@@ -331,7 +336,7 @@ export async function undoInbox(item: InboxItem, today: YMD) {
   const b = writeBatch(db);
   if (item.taskId) b.update(doc(tasksCol(), item.taskId), { deletedAt: today });
   if (item.stalledId) b.update(doc(stalledCol(), item.stalledId), { resolvedAt: today, outcome: 'dropped' });
-  if (item.decision === 'resolve' && (item.group === 'resolved' || item.group === 'nudge') && item.targetStalledId) {
+  if ((item.decision === 'resolve' || item.decision === 'cancel') && (item.group === 'resolved' || item.group === 'nudge') && item.targetStalledId) {
     b.update(doc(stalledCol(), item.targetStalledId), { resolvedAt: deleteField(), outcome: deleteField() });
   }
   if (item.nudgedOn && item.targetStalledId) {
@@ -339,7 +344,7 @@ export async function undoInbox(item: InboxItem, today: YMD) {
   }
   b.update(doc(inboxCol(), item.id), {
     decision: deleteField(), decidedAt: deleteField(), taskId: deleteField(), stalledId: deleteField(),
-    nudgedOn: deleteField(),
+    nudgedOn: deleteField(), snoozeUntil: deleteField(),
   });
   await b.commit();
 }

@@ -87,6 +87,8 @@ export type InboxGroup = 'top' | 'waiting' | 'promise' | 'delegated' | 'quick'
 export type RoadmapKind = 'missing' | 'markDone' | 'dueDiff' | 'stillOpen';
 /** apply＝ロードマップに合わせて司令塔の期日を直す／残っている項目を閉じる */
 export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged' | 'apply'
+  /** 保留（snoozeUntil の日に受信箱へ戻る）・やめる（2026-12-19） */
+  | 'snooze' | 'cancel'
   /** すでにある同じ項目と結びつける（ロードマップとのずれ） */
   | 'link'
   /** 改善案を採用する（翌晩の夜の仕分けが反映） */
@@ -134,6 +136,8 @@ export interface InboxItem {
   /** 夜のAIが見つけた「もう済んだらしい」根拠（1行）。閉じるのは先生（2026-12-19） */
   doneHint?: string;
   doneHintAt?: YMD;
+  /** 保留にした件が受信箱へ戻る日（2026-12-19） */
+  snoozeUntil?: YMD;
 }
 
 /** 夜の仕分けの記録（cockpit/main/meta/mail） */
