@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Stalled } from '../types';
 import {
-  addDays, businessDaysAfter, businessDaysBefore, dayCount, daysBetween, formatShort, type YMD,
+  addDays, businessDaysAfter, dayCount, daysBetween, formatShort, type YMD,
 } from '../lib/dates';
 import SectionTitle from './SectionTitle';
 
@@ -21,11 +21,11 @@ interface Props {
 const VISIBLE = 3;
 /** 赤の希少性を仕組みで守る。同時に赤くするのは最大3件。 */
 const MAX_ALERT = 3;
-/** 期限の何営業日前に声をかけるか。土日祝は数えない（その日は声をかけられない）。 */
-const LEAD_DAYS = 3;
-/** 一度声をかけたあと、次に声をかけるまで空ける営業日数。
-    毎日「今日、声をかける」と出ると、表示そのものを信用しなくなる。 */
-const RENUDGE_DAYS = 2;
+/** 期限のある件は、期限を過ぎた翌営業日に初めて声をかける（2026-12-19 先生と決定。
+    期限どおりに来るものに前もって声をかけると、余計な連絡になる）。 */
+const AFTER_DUE_DAYS = 1;
+/** 一度声をかけたあと、次に声をかけるまで空ける営業日数（2026-12-19 2→5。繰り返し送るのはおかしい）。 */
+const RENUDGE_DAYS = 5;
 
 type Plan =
   | { kind: 'over'; days: number }          // 期限を過ぎている
@@ -46,22 +46,15 @@ function plan(r: Stalled, today: YMD): Plan {
   }
 
   const left = daysBetween(today, r.dueDate);
-  if (left < 0) return { kind: 'over', days: -left };
-
-  const target = businessDaysBefore(r.dueDate, LEAD_DAYS);
+  const afterDue = businessDaysAfter(r.dueDate, AFTER_DUE_DAYS);
   const lastNudge = r.nudges.length ? [...r.nudges].sort().at(-1)! : null;
-
-  let from = target;
-  if (lastNudge) {
-    // 声をかけた直後に、また「今日、声をかける」と出さない。
-    const next = businessDaysAfter(lastNudge, RENUDGE_DAYS);
-    if (next > from) from = next;
-    // ただし期限より後ろには送らない。期限を過ぎてから声をかけても遅い。
-    if (from > r.dueDate) from = r.dueDate;
-  }
+  // 期限前にかけた声かけは数えない。期限後に声をかけたら、次は5営業日あける。
+  const from = !lastNudge || lastNudge < afterDue ? afterDue : businessDaysAfter(lastNudge, RENUDGE_DAYS);
 
   const n = daysBetween(today, from);
-  return n > 0 ? { kind: 'wait', days: n } : { kind: 'now', left };
+  if (n <= 0) return { kind: 'now', left };
+  if (left < 0) return { kind: 'over', days: -left };
+  return { kind: 'wait', days: n };
 }
 
 /** 期限があるものが先。近い順。期限なしは、頼んでから長い順であとに続く。 */
@@ -164,7 +157,7 @@ export default function StalledList(p: Props) {
 
       {shown.map((r) => {
         const pl = plan(r, p.today);
-        const wantsRed = pl.kind === 'over' || (pl.kind === 'age' && pl.wait === 0);
+        const wantsRed = pl.kind === 'over' || pl.kind === 'now' || (pl.kind === 'age' && pl.wait === 0);
         const red = wantsRed && budget > 0;
         if (red) budget--;
         const nudgedToday = r.nudges.includes(p.today);
@@ -230,7 +223,7 @@ export default function StalledList(p: Props) {
                   )}
                   {pl.kind === 'now' && (
                     <span className="due-soon">
-                      本日、催促（期限 {dueBtn(r)}・{pl.left === 0 ? '本日' : `残り${pl.left}日`}）
+                      本日、催促（期限 {dueBtn(r)}・{pl.left < 0 ? `${-pl.left}日超過` : pl.left === 0 ? '本日' : `残り${pl.left}日`}）
                     </span>
                   )}
                   {pl.kind === 'wait' && (

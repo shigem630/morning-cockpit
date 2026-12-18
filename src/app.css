@@ -708,3 +708,16 @@ div.top { align-items:center; gap:14px; padding:20px 0 14px; }
 .rm-strip-k, .rm-strip-go { color:var(--text-muted); }
 .rm-strip-go:hover { color:var(--text); }
 .rowbar .sec { flex-wrap:nowrap; white-space:nowrap; }
+
+/* 2026-12-19 声かけは小さく：文面は押したときだけ */
+.ib-peek { display:inline-block; margin-top:4px; font-size:13px; }
+@media (min-width: 761px) {
+  /* 声かけは1件を薄く：左に題名・相手・文面、右にボタン */
+  .g-nudge .ib-item { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:14px; align-items:center; padding:10px 14px; }
+  .g-nudge .ib-item > * { grid-column:1; }
+  .g-nudge .ib-item > .ib-btns { grid-column:2; grid-row:1 / span 3; margin:0; flex-wrap:nowrap; align-items:center; }
+  .g-nudge .ib-item > .inbox-draft { grid-column:1 / -1; }
+  .g-nudge .ib-who { margin-top:0; display:inline; }
+  .g-nudge .ib-peek { margin-top:0; }
+}
+@media (min-width: 761px) { .g-nudge .ib-peek, .g-nudge .ib-row, .g-nudge .ib-who { justify-self:start; } }

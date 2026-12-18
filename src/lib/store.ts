@@ -331,7 +331,7 @@ export async function undoInbox(item: InboxItem, today: YMD) {
   const b = writeBatch(db);
   if (item.taskId) b.update(doc(tasksCol(), item.taskId), { deletedAt: today });
   if (item.stalledId) b.update(doc(stalledCol(), item.stalledId), { resolvedAt: today, outcome: 'dropped' });
-  if (item.decision === 'resolve' && item.group === 'resolved' && item.targetStalledId) {
+  if (item.decision === 'resolve' && (item.group === 'resolved' || item.group === 'nudge') && item.targetStalledId) {
     b.update(doc(stalledCol(), item.targetStalledId), { resolvedAt: deleteField(), outcome: deleteField() });
   }
   if (item.nudgedOn && item.targetStalledId) {

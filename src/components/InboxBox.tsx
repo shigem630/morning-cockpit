@@ -167,12 +167,16 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                     </div>
                   )}
                   {r.context && <div className="ib-who">{g.key === 'improve' ? '📊' : '📖'} {r.context}</div>}
-                  {r.draft && g.key === 'nudge' && <pre className="inbox-draft">{r.draft}</pre>}
+                  {r.draft && g.key === 'nudge' && (openId === r.id
+                    ? <pre className="inbox-draft">{r.draft}</pre>
+                    : <button className="linkish ib-peek" onClick={() => setOpenId(r.id)}>📝 文面を見る</button>)}
                   <div className="ib-btns" role="group" aria-label="どうするか">
                     {g.key === 'nudge' ? (
                       <>
                         <button className="ib-btn" onClick={() => copy(r)}>📋 {copied === r.id ? 'コピーしました' : 'コピー'}</button>
                         <button className="ib-btn main" onClick={() => onDecide(r, 'nudged')}>📣 声をかけた</button>
+                        {/* 電話で済んだ・もう来た など。回答待ちも終える（2026-12-19） */}
+                        <button className="ib-btn" onClick={() => onDecide(r, 'resolve')}>✔️ もう済んだ</button>
                       </>
                     ) : g.key === 'resolved' ? (
                       <button className="ib-btn main" onClick={() => onDecide(r, 'resolve')}>✅ 済みにする</button>
@@ -191,12 +195,16 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                         {r.aiCan && (
                           <button className="ib-btn" onClick={() => onDecide(r, 'ai')}>🤖 {r.aiCan}</button>
                         )}
+                        {/* すでに終わっていた件。やることにも返事待ちにも入れずに閉じる（2026-12-19） */}
+                        <button className="ib-btn" onClick={() => onDecide(r, 'resolve')}>✔️ もう済んだ</button>
                       </>
                     )}
                     {(MINE.includes(g.key) || (g.key === 'roadmap' && r.roadmapKind === 'missing')) && askWho !== r.id && (
                       <button className="ib-btn" onClick={() => { setAskWho(r.id); setWhoText(''); }}>👥 人に頼む</button>
                     )}
-                    <button className="ib-x" onClick={() => onDecide(r, 'drop')} title="不要（受信箱から外す）" aria-label="不要">✕</button>
+                    <button className="ib-x" onClick={() => onDecide(r, 'drop')}
+                      title={g.key === 'nudge' ? '今回は声をかけない（次の声かけの日にまた出ます）' : '不要（受信箱から外す）'}
+                      aria-label={g.key === 'nudge' ? '今回は不要' : '不要'}>✕</button>
                   </div>
                   {askWho === r.id && (
                     <form className="ib-ask" onSubmit={(e) => {
