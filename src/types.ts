@@ -79,8 +79,12 @@ export type InboxGroup = 'top' | 'waiting' | 'promise' | 'delegated' | 'quick'
   /** 返事待ちの相手から返事・報告が届いたらしい（済みにするか聞く） */
   | 'resolved'
   /** 返事待ちの声かけの日が来た（下書き付き） */
-  | 'nudge';
-export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged';
+  | 'nudge'
+  /** 改革ロードマップ（5-2章）と司令塔のずれ（roadmap-check.mjs が出す） */
+  | 'roadmap';
+export type RoadmapKind = 'missing' | 'markDone' | 'dueDiff' | 'stillOpen';
+/** apply＝ロードマップに合わせて司令塔の期日を直す／残っている項目を閉じる */
+export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged' | 'apply';
 export interface InboxItem {
   id: string;
   group: InboxGroup;
@@ -102,8 +106,14 @@ export interface InboxItem {
   /** 「自分」で作ったやること／「任せる」で作った返事待ちの id（戻すときに使う） */
   taskId?: string;
   stalledId?: string;
-  /** resolved / nudge の対象になる返事待ちの id */
+  /** resolved / nudge / roadmap の対象になる返事待ちの id */
   targetStalledId?: string;
+  /** roadmap の対象になるやることの id */
+  targetTaskId?: string;
+  roadmapNo?: string;
+  roadmapKind?: RoadmapKind;
+  /** 「ロードマップに完了と書く」を夜に反映した日 */
+  appliedAt?: YMD;
   /** 「声をかけた」を押した日（戻すときに消す） */
   nudgedOn?: YMD;
   /** 「AIへ」で夜に作られた下書き（nudge は最初から付いている）。送信は先生の手で */

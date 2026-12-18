@@ -562,7 +562,7 @@ button[aria-pressed="true"].primary { background:var(--accent); color:#fff; }
 
 .ib-group { margin-top:14px; }
 .g-top { --g: var(--alert); } .g-promise { --g: var(--accent); } .g-waiting { --g: var(--warn); }
-.g-delegated { --g: #3F6FB5; } .g-nudge { --g: #D2691E; } .g-resolved { --g: var(--done); } .g-quick { --g: var(--done); } .g-ai { --g: #7A5CC4; }
+.g-delegated { --g: #3F6FB5; } .g-nudge { --g: #D2691E; } .g-roadmap { --g: #2E8B8B; } .g-resolved { --g: var(--done); } .g-quick { --g: var(--done); } .g-ai { --g: #7A5CC4; }
 .ib-h { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:700; color:var(--g); margin:0 0 6px; }
 .ib-icon { font-size:16px; }
 .ib-n { font-size:12px; color:var(--g); background:color-mix(in srgb, var(--g) 12%, var(--surface)); border-radius:999px; padding:0 7px; }

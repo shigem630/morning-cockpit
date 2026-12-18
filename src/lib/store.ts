@@ -290,16 +290,18 @@ export function useMailMeta(): MailMeta | null {
 export async function decideInbox(item: InboxItem, decision: InboxDecision, today: YMD) {
   const b = writeBatch(db);
   const patch: Partial<InboxItem> = { decision, decidedAt: today };
+  // ロードマップから足すものは【改革】を付ける（改革の地図の数え方に合わせる）
+  const title = item.group === 'roadmap' ? `【改革】${item.title}` : item.title;
   if (decision === 'self') {
     const id = crypto.randomUUID();
-    const t: Omit<Task, 'id'> = { title: item.title, important: item.group === 'top', createdAt: today };
+    const t: Omit<Task, 'id'> = { title, important: item.group === 'top', createdAt: today };
     if (item.dueDate) t.dueDate = item.dueDate;
     b.set(doc(tasksCol(), id), t);
     patch.taskId = id;
   } else if (decision === 'delegate') {
     const id = crypto.randomUUID();
     const s: Omit<Stalled, 'id'> = {
-      who: item.who || '（相手）', what: item.title, requestedAt: item.mailDate || today, nudges: [],
+      who: item.who || '（相手）', what: title, requestedAt: item.mailDate || today, nudges: [],
     };
     if (item.dueDate) s.dueDate = item.dueDate;
     b.set(doc(stalledCol(), id), s);
@@ -309,6 +311,14 @@ export async function decideInbox(item: InboxItem, decision: InboxDecision, toda
   } else if (decision === 'nudged' && item.targetStalledId) {
     b.update(doc(stalledCol(), item.targetStalledId), { nudges: arrayUnion(today) });
     patch.nudgedOn = today;
+  } else if (decision === 'apply' && item.group === 'roadmap') {
+    // ロードマップを正として司令塔を直す。期日のずれ→期日を合わせる／中止・保留なのに残っている→閉じる
+    const ref = item.targetTaskId ? doc(tasksCol(), item.targetTaskId)
+      : item.targetStalledId ? doc(stalledCol(), item.targetStalledId) : null;
+    if (ref && item.roadmapKind === 'dueDiff' && item.dueDate) b.update(ref, { dueDate: item.dueDate });
+    if (ref && item.roadmapKind === 'stillOpen') {
+      b.update(ref, item.targetTaskId ? { deletedAt: today } : { resolvedAt: today, outcome: 'dropped' });
+    }
   }
   b.update(doc(inboxCol(), item.id), patch);
   await b.commit();
@@ -319,7 +329,7 @@ export async function undoInbox(item: InboxItem, today: YMD) {
   const b = writeBatch(db);
   if (item.taskId) b.update(doc(tasksCol(), item.taskId), { deletedAt: today });
   if (item.stalledId) b.update(doc(stalledCol(), item.stalledId), { resolvedAt: today, outcome: 'dropped' });
-  if (item.decision === 'resolve' && item.targetStalledId) {
+  if (item.decision === 'resolve' && item.group === 'resolved' && item.targetStalledId) {
     b.update(doc(stalledCol(), item.targetStalledId), { resolvedAt: deleteField(), outcome: deleteField() });
   }
   if (item.nudgedOn && item.targetStalledId) {

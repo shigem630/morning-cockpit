@@ -21,6 +21,7 @@ const GROUPS: { key: InboxGroup; icon: string; label: string }[] = [
   { key: 'waiting', icon: '⏳', label: '返事待ち' },
   { key: 'delegated', icon: '👥', label: '任せた仕事' },
   { key: 'quick', icon: '⚡', label: 'すぐ済む' },
+  { key: 'roadmap', icon: '🗺️', label: 'ロードマップとのずれ' },
 ];
 /** ボタンは欄ごとに最小限（2026-12-18 先生の声「返事待ちは4択に分けられない」「ボタンを減らして」）。
     先生のボール（最優先・約束・すぐ済む）→「やることへ」、相手のボール（返事待ち・任せた）→「見張る」。
@@ -33,8 +34,22 @@ function mainAction(g: InboxGroup): { key: InboxDecision; label: string } {
 }
 const DECIDED_LABEL: Record<InboxDecision, string> = {
   self: '✅ やることへ', delegate: '👀 返事待ちへ', ai: '🤖 AIへ', drop: '✕ 不要',
-  resolve: '✅ 済み', nudged: '📣 声をかけた',
+  resolve: '✅ 済み', nudged: '📣 声をかけた', apply: '🗺️ ロードマップに合わせた',
 };
+
+/** ロードマップとのずれの種類ごとのボタン（2026-12-18）。ロードマップを正とする */
+function roadmapButtons(r: InboxItem): { key: InboxDecision; label: string }[] {
+  switch (r.roadmapKind) {
+    case 'missing': {
+      const mine = (r.who ?? '').startsWith('重村');
+      return [mine ? { key: 'self', label: '✅ やることへ' } : { key: 'delegate', label: '👀 返事待ちで見張る' }];
+    }
+    case 'markDone': return [{ key: 'ai', label: '📝 ロードマップに完了と書く' }];
+    case 'dueDiff': return [{ key: 'apply', label: '📅 期日をロードマップに合わせる' }];
+    case 'stillOpen': return [{ key: 'apply', label: '🗑️ 司令塔から外す' }];
+    default: return [];
+  }
+}
 
 /** 書き出しが止まったとみなす時間。職場PCは毎晩書き出す想定 */
 const EXPORT_STALE_H = 12;
@@ -85,9 +100,10 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
   const [copied, setCopied] = useState<string | null>(null);
   const open = rows.filter((r) => !r.decision);
   // 「AIへ」は下書きを見るまで残す
-  const aiWaiting = rows.filter((r) => r.decision === 'ai');
+  // ロードマップに完了と書く（decision=ai）は夜にプログラムが書くだけなので、下書き待ちには並べない
+  const aiWaiting = rows.filter((r) => r.decision === 'ai' && r.group !== 'roadmap');
   const decided = rows
-    .filter((r) => r.decision && r.decision !== 'ai')
+    .filter((r) => r.decision && !aiWaiting.includes(r))
     .sort((a, b) => ((a.decidedAt ?? '') < (b.decidedAt ?? '') ? 1 : -1))
     .slice(0, 20);
 
@@ -152,6 +168,10 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                       </>
                     ) : g.key === 'resolved' ? (
                       <button className="ib-btn main" onClick={() => onDecide(r, 'resolve')}>✅ 済みにする</button>
+                    ) : g.key === 'roadmap' ? (
+                      roadmapButtons(r).map((b) => (
+                        <button key={b.key} className="ib-btn main" onClick={() => onDecide(r, b.key)}>{b.label}</button>
+                      ))
                     ) : (
                       <>
                         <button className="ib-btn main" onClick={() => onDecide(r, mainAction(g.key).key)}>
@@ -204,8 +224,15 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
       )}
       {showDecided && decided.map((r) => (
         <div className="ib-done" key={r.id}>
-          <span>{r.decision && DECIDED_LABEL[r.decision]}　{r.title}</span>
-          <button className="linkish" onClick={() => onUndo(r)}>戻す</button>
+          <span>
+            {r.group === 'roadmap' && r.decision === 'ai' ? '📝 今夜ロードマップに書きます'
+              : r.appliedAt ? '📝 ロードマップに書きました'
+                : r.decision && DECIDED_LABEL[r.decision]}　{r.title}
+          </span>
+          {/* 合わせた・書いたものは戻せない（元の値を持っていない）ので、戻すを出さない */}
+          {r.decision !== 'apply' && !r.appliedAt && (
+            <button className="linkish" onClick={() => onUndo(r)}>戻す</button>
+          )}
         </div>
       ))}
     </div>
