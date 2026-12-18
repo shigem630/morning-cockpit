@@ -130,7 +130,7 @@ export default function StalledList(p: Props) {
   return (
     <div className="card">
       <div className="rowbar">
-        <SectionTitle>回答待ち</SectionTitle>
+        <SectionTitle icon="⏳" tone="warn">回答待ち</SectionTitle>
         <button className="ghost" onClick={() => setAdding((v) => !v)}>{adding ? 'キャンセル' : '＋ 追加'}</button>
       </div>
 

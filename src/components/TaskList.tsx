@@ -247,7 +247,7 @@ export default function TaskList(p: Props) {
     <>
     <div className="card">
       <div className="rowbar">
-        <SectionTitle note={`全${p.tasks.length}件`}>タスク</SectionTitle>
+        <SectionTitle icon="📝" count={p.tasks.length}>タスク</SectionTitle>
         <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           {p.manual && (
             <button className="ghost" onClick={p.onAuto}>並び順を自動に戻す</button>
@@ -356,7 +356,7 @@ export default function TaskList(p: Props) {
       return (
         <div className="card upcoming-card">
           <div className="rowbar">
-            <SectionTitle note={`${PREVIEW_DAYS}日以内 ${near.length}件・その先 ${later}件`}>これから始まる</SectionTitle>
+            <SectionTitle icon="🌱" note={`${PREVIEW_DAYS}日以内 ${near.length}件・その先 ${later}件`}>これから始まる</SectionTitle>
             <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <button className="linkish" onClick={toggleUp}>{upOpen ? '閉じる' : '開く'}</button>
               <button className="ghost" onClick={p.onOpenAll}>全体を見る</button>

@@ -29,7 +29,7 @@ export default function CompetitorNews({ today, rows, onSeen }: Props) {
 
   return (
     <div className="card">
-      <SectionTitle note="月・木に自動更新">競合の動き</SectionTitle>
+      <SectionTitle icon="🔭" note="月・木に自動更新">競合の動き</SectionTitle>
       {list.length === 0 && (
         <p className="more" style={{ marginTop: 0 }}>
           {recent.length === 0 ? '直近2週間の新しい動きはありません。' : 'すべて見ました。'}

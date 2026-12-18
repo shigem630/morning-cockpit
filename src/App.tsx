@@ -429,6 +429,14 @@ function Cockpit({ user }: { user: User }) {
           onLogout={() => logout()}
           onExport={doExport} exporting={exporting}
           newsCount={competitorUnseen}
+          beside={/* 心がけは日付の横にずっと置く（身につくまで） */
+          <div className="slot slot-mind"><MindsetBar
+            today={today} rows={mindsets}
+            onAdd={(text, source) => addMindset(text, source, today)}
+            onEdit={(id, text, source) => editMindset(id, text, source)}
+            onLearned={(id, day) => setMindsetLearned(id, day)}
+            onDelete={(id) => deleteMindset(id, today)}
+          /></div>}
           onNews={() => {
             // スマホでは「予定」タブの下にあるので、タブも切り替える
             if (window.matchMedia('(max-width: 760px)').matches) pickTab('schedule');
@@ -473,15 +481,6 @@ function Cockpit({ user }: { user: User }) {
             </button>
           </div>
         )}
-
-        {/* 心がけは一番上にずっと置く（身につくまで） */}
-        <div className="slot slot-mind"><MindsetBar
-          today={today} rows={mindsets}
-          onAdd={(text, source) => addMindset(text, source, today)}
-          onEdit={(id, text, source) => editMindset(id, text, source)}
-          onLearned={(id, day) => setMindsetLearned(id, day)}
-          onDelete={(id) => deleteMindset(id, today)}
-        /></div>
 
         {/* 判断の受信箱（2026-12-18）。夜の仕分けの結果を、ボタン1つで決める */}
         <div className="slot slot-inbox"><InboxBox

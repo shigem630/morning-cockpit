@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { formatLong, holidayName, type YMD } from '../lib/dates';
 
 export type Theme = 'auto' | 'light' | 'dark';
@@ -16,6 +16,8 @@ interface Props {
   /** 競合の新着（まだ見ていない件数）。0なら何も出さない */
   newsCount: number;
   onNews: () => void;
+  /** 日付の横に置くもの（心がけ。2026-12-19 デザインの統一で、帯から日付の横の札へ） */
+  beside?: ReactNode;
 }
 
 export default function TopBar(p: Props) {
@@ -32,6 +34,7 @@ export default function TopBar(p: Props) {
           <button className="top-news" onClick={p.onNews}>競合の新着 {p.newsCount}件</button>
         )}
       </div>
+      {p.beside}
       <button className="menu-btn" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
         {menu ? '閉じる' : '設定'}
       </button>

@@ -37,7 +37,7 @@ export default function TodaySchedule({ state, nowHHMM, when, onLoad }: Props) {
   return (
     <div className="card">
       <div className="rowbar">
-        <SectionTitle>予定</SectionTitle>
+        <SectionTitle icon="📅">予定</SectionTitle>
         {state.kind !== 'loading' && (
           <button className="ghost" onClick={onLoad}>{state.kind === 'ok' ? '再取得' : '取得'}</button>
         )}

@@ -21,7 +21,7 @@ export default function RoutineChecks(p: Props) {
   if (!p.working) {
     return (
       <div className="card">
-        <SectionTitle>定例業務</SectionTitle>
+        <SectionTitle icon="📋" tone="ok">定例業務</SectionTitle>
         <p className="empty">
           {p.calendarSaysWork
             ? '本日は休務として記録しました。'
@@ -46,12 +46,19 @@ export default function RoutineChecks(p: Props) {
     );
   };
 
+  const doneN = p.eligible.filter((r) => p.log.checked.includes(r.id)).length;
+  const allN = p.eligible.length;
   return (
     <div className="card">
       <div className="rowbar">
-        <SectionTitle>定例業務</SectionTitle>
+        <SectionTitle icon="📋" tone="ok" count={allN ? `${doneN} / ${allN}` : undefined}>定例業務</SectionTitle>
         <button className="ghost" onClick={() => p.onSetWorking(false)}>本日は休務</button>
       </div>
+      {allN > 0 && (
+        <div className="progress" role="img" aria-label={`${allN}件中${doneN}件済み`}>
+          <span style={{ width: `${Math.round((doneN / allN) * 100)}%` }} />
+        </div>
+      )}
       {daily.map((r, i) => row(r, i + 1))}
       {weekly.length > 0 && <p className="divider">今週</p>}
       {weekly.map((r) => row(r, null))}

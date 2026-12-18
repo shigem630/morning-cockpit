@@ -33,7 +33,7 @@ export default function FocusCard(p: Props) {
     return (
       <div className="card focus">
         <div>
-          <SectionTitle>本日の最優先</SectionTitle>
+          <SectionTitle icon="🎯">本日の最優先</SectionTitle>
           <h2 style={{ color: 'var(--text-muted)', fontSize: 20 }}>まず1件、登録してください</h2>
           <input
             className="textin" style={{ marginTop: 10 }} value={draft}
@@ -57,7 +57,7 @@ export default function FocusCard(p: Props) {
     return (
       <div className="card focus">
         <div>
-          <SectionTitle>本日の最優先</SectionTitle>
+          <SectionTitle icon="🎯">本日の最優先</SectionTitle>
           <h2>{c ? c.title : '選択できる項目がありません'}</h2>
           {carried && (
             <p className="sub" style={{ margin: '2px 0 0' }}>昨日着手した案件の続きです</p>
@@ -82,7 +82,7 @@ export default function FocusCard(p: Props) {
   return (
     <div className="card focus">
       <div>
-        <SectionTitle>本日の最優先</SectionTitle>
+        <SectionTitle icon="🎯">本日の最優先</SectionTitle>
         <h2 className={result === 'done' ? 'settled' : undefined}>{p.chosen.title}</h2>
         {result === 'done' && <p className="note-done">完了しました。おつかれさまでした。</p>}
         {result === 'started' && (

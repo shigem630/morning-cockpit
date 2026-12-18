@@ -126,7 +126,7 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
   return (
     <div className="card inbox">
       <div className="ib-top">
-        <h3 className="ib-title">📥 判断の受信箱{open.length > 0 && <span className="ib-count">{open.length}</span>}</h3>
+        <h3 className="ib-title"><span className="sec-ic t-accent" aria-hidden="true">📥</span>判断の受信箱{open.length > 0 && <span className="sec-n">{open.length}</span>}</h3>
         {!stale && <MailFreshness meta={meta} />}
       </div>
       {stale && <MailFreshness meta={meta} />}
