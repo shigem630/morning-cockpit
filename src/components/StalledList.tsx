@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Stalled } from '../types';
 import {
-  addDays, businessDaysAfter, dayCount, daysBetween, formatShort, type YMD,
+  addDays, businessDaysAfter, businessDaysBefore, dayCount, daysBetween, formatShort, type YMD,
 } from '../lib/dates';
 import SectionTitle from './SectionTitle';
 
@@ -21,8 +21,8 @@ interface Props {
 const VISIBLE = 3;
 /** 赤の希少性を仕組みで守る。同時に赤くするのは最大3件。 */
 const MAX_ALERT = 3;
-/** 期限のある件は、期限を過ぎた翌営業日に初めて声をかける（2026-12-19 先生と決定。
-    期限どおりに来るものに前もって声をかけると、余計な連絡になる）。 */
+/** 期限のある件は、期限の前営業日と、期限の翌営業日に声をかける（2026-12-19 先生と決定・その2）。
+    その後も返事がなければ RENUDGE_DAYS ごと。夜の道具 stalled-open.mjs と同じ決まり。 */
 const AFTER_DUE_DAYS = 1;
 /** 一度声をかけたあと、次に声をかけるまで空ける営業日数（2026-12-19 2→5。繰り返し送るのはおかしい）。 */
 const RENUDGE_DAYS = 5;
@@ -48,8 +48,10 @@ function plan(r: Stalled, today: YMD): Plan {
   const left = daysBetween(today, r.dueDate);
   const afterDue = businessDaysAfter(r.dueDate, AFTER_DUE_DAYS);
   const lastNudge = r.nudges.length ? [...r.nudges].sort().at(-1)! : null;
-  // 期限前にかけた声かけは数えない。期限後に声をかけたら、次は5営業日あける。
-  const from = !lastNudge || lastNudge < afterDue ? afterDue : businessDaysAfter(lastNudge, RENUDGE_DAYS);
+  const preDue = businessDaysBefore(r.dueDate, 1);
+  // 前営業日 → 翌営業日 → 声をかけてから5営業日ごと
+  const from = (!lastNudge || lastNudge < preDue) && left >= 0 ? preDue
+    : !lastNudge || lastNudge < afterDue ? afterDue : businessDaysAfter(lastNudge, RENUDGE_DAYS);
 
   const n = daysBetween(today, from);
   if (n <= 0) return { kind: 'now', left };

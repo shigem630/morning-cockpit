@@ -76,6 +76,14 @@ function DuePill({ today, due }: { today: YMD; due?: YMD }) {
   return <span className={cls}>📅 {text}</span>;
 }
 
+/** 受信箱に3日以上残っている件に「〇日前から」（2026-12-19 抜け漏れ防止） */
+function AgePill({ today, since }: { today: YMD; since?: YMD }) {
+  if (!since) return null;
+  const n = daysBetween(since, today);
+  if (n < 3) return null;
+  return <span className="ib-pill age">⏱ {n}日前から</span>;
+}
+
 /** 止まっていることに気づけるように。止まっていなければ小さな時刻だけ */
 export function MailFreshness({ meta }: { meta: MailMeta | null }) {
   if (!meta) return <span className="ib-stamp">まだ動いていません</span>;
@@ -151,6 +159,7 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                   <button className="ib-row" onClick={() => setOpenId(openId === r.id ? null : r.id)}
                     aria-expanded={detail}>
                     <span className="ib-what">{r.title}</span>
+                    <AgePill today={today} since={r.createdAt} />
                     <DuePill today={today} due={r.dueDate} />
                   </button>
                   {(r.who || r.meeting) && (
@@ -166,6 +175,7 @@ export default function InboxBox({ today, rows, meta, masked, onDecide, onUndo }
                       {r.aiCan && <div className="ib-ai">🤖 {r.aiCan}</div>}
                     </div>
                   )}
+                  {r.doneHint && <div className="ib-hint">🔎 済んだかも：{r.doneHint}</div>}
                   {r.context && <div className="ib-who">{g.key === 'improve' ? '📊' : '📖'} {r.context}</div>}
                   {r.draft && g.key === 'nudge' && (openId === r.id
                     ? <pre className="inbox-draft">{r.draft}</pre>

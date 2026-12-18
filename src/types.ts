@@ -131,6 +131,9 @@ export interface InboxItem {
   /** 「AIへ」で夜に作られた下書き（nudge は最初から付いている）。送信は先生の手で */
   draft?: string;
   draftAt?: YMD;
+  /** 夜のAIが見つけた「もう済んだらしい」根拠（1行）。閉じるのは先生（2026-12-19） */
+  doneHint?: string;
+  doneHintAt?: YMD;
 }
 
 /** 夜の仕分けの記録（cockpit/main/meta/mail） */

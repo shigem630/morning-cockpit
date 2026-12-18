@@ -721,3 +721,9 @@ div.top { align-items:center; gap:14px; padding:20px 0 14px; }
   .g-nudge .ib-peek { margin-top:0; }
 }
 @media (min-width: 761px) { .g-nudge .ib-peek, .g-nudge .ib-row, .g-nudge .ib-who { justify-self:start; } }
+
+/* 2026-12-19 抜け漏れ防止：済んだかもの根拠・残っている日数 */
+.ib-hint { margin-top:4px; font-size:13px; color:var(--done); background:color-mix(in srgb, var(--done) 10%, var(--surface));
+  border-radius:6px; padding:3px 8px; display:inline-block; }
+.ib-pill.age { background:var(--surface); color:var(--text-muted); }
+@media (min-width: 761px) { .g-nudge .ib-hint { justify-self:start; } }
