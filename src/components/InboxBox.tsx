@@ -25,6 +25,7 @@ const GROUPS: { key: InboxGroup; icon: string; label: string }[] = [
   { key: 'quick', icon: '⚡', label: 'すぐ済む' },
   { key: 'roadmap', icon: '🗺️', label: 'ロードマップとのずれ' },
   { key: 'improve', icon: '🔧', label: '仕組みと文章の改善案' },
+  { key: 'cleanup', icon: '🗑️', label: '古い録音' },
 ];
 /** ボタンは欄ごとに最小限（2026-12-18 先生の声「返事待ちは4択に分けられない」「ボタンを減らして」）。
     先生のボール（最優先・約束・すぐ済む）→「やることへ」、相手のボール（返事待ち・任せた）→「見張る」。
@@ -38,7 +39,7 @@ function mainAction(g: InboxGroup): { key: InboxDecision; label: string } {
 const DECIDED_LABEL: Record<InboxDecision, string> = {
   self: '✅ やることへ', delegate: '👀 返事待ちへ', ai: '🤖 AIへ', drop: '✕ 不要',
   resolve: '✅ 済み', nudged: '📣 声をかけた', apply: '🗺️ ロードマップに合わせた', link: '🔗 結びつけた', adopt: '🔧 採用',
-  snooze: '⏸️ 保留', cancel: '🛑 やめた',
+  snooze: '⏸️ 保留', cancel: '🛑 やめた', trash: '🗑️ ゴミ箱へ（今夜）', keep: '📌 残す',
 };
 
 /** ロードマップとのずれの種類ごとのボタン（2026-12-18）。ロードマップを正とする */
@@ -224,6 +225,12 @@ export default function InboxBox({ today, rows, meta, masked, nudgeIds, onDecide
                       </>
                     ) : g.key === 'resolved' ? (
                       <button className="ib-btn main" onClick={() => onDecide(r, 'resolve')}>✅ 済みにする</button>
+                    ) : g.key === 'cleanup' ? (
+                      <>
+                        {/* 消すのは音声だけ。文字起こし・会議メモは残る。ドライブのゴミ箱から30日は戻せる */}
+                        <button className="ib-btn main" onClick={() => onDecide(r, 'trash')}>🗑️ ゴミ箱へ</button>
+                        <button className="ib-btn" onClick={() => onDecide(r, 'keep')}>📌 残す</button>
+                      </>
                     ) : g.key === 'improve' ? (
                       <button className="ib-btn main" onClick={() => onDecide(r, 'adopt')}>✅ 採用する</button>
                     ) : g.key === 'roadmap' ? (
@@ -251,7 +258,7 @@ export default function InboxBox({ today, rows, meta, masked, nudgeIds, onDecide
                     {(MINE.includes(g.key) || (g.key === 'roadmap' && r.roadmapKind === 'missing')) && askWho !== r.id && (
                       <button className="ib-btn" onClick={() => { setAskWho(r.id); setWhoText(''); }}>👥 人に頼む</button>
                     )}
-                    {g.key !== 'nudge' && (
+                    {g.key !== 'nudge' && g.key !== 'cleanup' && (
                       <button className="ib-x" onClick={() => onDecide(r, 'drop')}
                         title="不要（受信箱から外す）" aria-label="不要">✕</button>
                     )}
@@ -334,7 +341,8 @@ export default function InboxBox({ today, rows, meta, masked, nudgeIds, onDecide
         <div className="ib-done" key={r.id}>
           <span>
             {r.group === 'roadmap' && r.decision === 'ai' ? '📝 今夜ロードマップに書きます'
-              : r.appliedAt ? (r.group === 'improve' ? '🔧 反映しました' : '📝 ロードマップに書きました')
+              : r.appliedAt ? (r.group === 'improve' ? '🔧 反映しました'
+                : r.group === 'cleanup' ? '🗑️ ゴミ箱に移しました' : '📝 ロードマップに書きました')
                 : r.decision === 'adopt' ? '🔧 採用（今夜反映）'
                 : r.decision && DECIDED_LABEL[r.decision]}　{r.title}
           </span>

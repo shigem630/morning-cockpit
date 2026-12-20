@@ -83,7 +83,9 @@ export type InboxGroup = 'top' | 'waiting' | 'promise' | 'delegated' | 'quick'
   /** 改革ロードマップ（5-2章）と司令塔のずれ（roadmap-check.mjs が出す） */
   | 'roadmap'
   /** 週1回の振り返りでAIが出す、仕組みの改善案（2026-12-18） */
-  | 'improve';
+  | 'improve'
+  /** 録音から6か月たった音声の整理（2026-12-20。audio-cleanup.mjs が毎月1日に出す） */
+  | 'cleanup';
 export type RoadmapKind = 'missing' | 'markDone' | 'dueDiff' | 'stillOpen';
 /** apply＝ロードマップに合わせて司令塔の期日を直す／残っている項目を閉じる */
 export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged' | 'apply'
@@ -92,7 +94,9 @@ export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'n
   /** すでにある同じ項目と結びつける（ロードマップとのずれ） */
   | 'link'
   /** 改善案を採用する（翌晩の夜の仕分けが反映） */
-  | 'adopt';
+  | 'adopt'
+  /** 古い録音：音声をゴミ箱へ（次の夜に移す）／残す（以後は勧めない） */
+  | 'trash' | 'keep';
 export interface InboxItem {
   id: string;
   group: InboxGroup;
