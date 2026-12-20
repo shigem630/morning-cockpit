@@ -108,6 +108,8 @@ export interface InboxItem {
   sent?: boolean;
   /** 会議録音から拾ったときの会議名（2026-12-18） */
   meeting?: string;
+  /** Teamsのチャットから拾ったときのチャット名（2026-12-20） */
+  teamsChat?: string;
   createdAt: YMD;
   decision?: InboxDecision;
   decidedAt?: YMD;

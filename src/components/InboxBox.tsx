@@ -191,11 +191,12 @@ export default function InboxBox({ today, rows, meta, masked, nudgeIds, onDecide
                     <AgePill today={today} since={r.createdAt} />
                     <DuePill today={today} due={r.dueDate} />
                   </button>
-                  {(r.who || r.meeting) && (
+                  {(r.who || r.meeting || r.teamsChat) && (
                     <div className="ib-who">
                       {r.who && <>👤 <span className={masked ? 'masked' : undefined}>{r.who}</span></>}
                       {r.who && r.meeting && '　'}
                       {r.meeting && <>🎙 {r.meeting}（{formatShort(r.mailDate)}）</>}
+                      {r.teamsChat && <>{r.who && '　'}💬 Teams<span className={masked ? 'masked' : undefined}>「{r.teamsChat}」</span>（{formatShort(r.mailDate)}）</>}
                     </div>
                   )}
                   {detail && (
