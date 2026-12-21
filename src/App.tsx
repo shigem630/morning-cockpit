@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, clearCalendarToken, getCalendarToken, login, logout } from './firebase';
 import {
-  addDays, detectClockSkew, isBusinessDay, logicalToday, type YMD,
+  detectClockSkew, isBusinessDay, logicalToday, type YMD,
 } from './lib/dates';
-import { eligibleRoutines, last30Days } from './lib/eligible';
+import { eligibleRoutines } from './lib/eligible';
 import { isManualOrder, isOpen, isStarted, sortTasks } from './lib/priority';
 import {
-  addStalled, addTask, editStalled, clearFocus, clearTaskOrder, editTask, nudge, reopenStalled, reorderTasks,
-  resolveStalled, restoreTask, setFocus, setStalledDue, setWorked, toggleCheck, unnudge,
-  updateTask, useDayLog, useRecentLogs, useStalled, useTasks, useYesterdayLog,
+  addStalled, addTask, editStalled, clearTaskOrder, editTask, nudge, reopenStalled, reorderTasks,
+  resolveStalled, restoreTask, setStalledDue, setWorked, toggleCheck, unnudge,
+  updateTask, useDayLog, useStalled, useTasks,
   setCompetitorSeen, useCompetitorNews,
   decideInbox, undoInbox, useInbox, useMailMeta,
   addMindset, editMindset, setMindsetLearned, deleteMindset, useMindsets,
@@ -19,15 +19,14 @@ import {
 } from './lib/calendar';
 import { buildBackup, downloadJson } from './lib/export';
 import { INITIAL_TASKS } from './data/initialTasks';
-import type { Stalled, WhenTag } from './types';
+import type { Stalled } from './types';
 import SectionTitle from './components/SectionTitle';
 import { RoadmapStrip, RoadmapView } from './components/RoadmapCard';
 import TopBar, { type Theme } from './components/TopBar';
 import { ClockSkewBanner, HolidayTableBanner, SyncBanner } from './components/Banners';
-import FocusCard from './components/FocusCard';
 import Warnings, { WeekReviewCard } from './components/Warnings';
 import {
-  findNotFocused, findOverlaps, findSleeping, isWeekReviewDay, weekReview,
+  findOverlaps, findSleeping, isWeekReviewDay, weekReview,
 } from './lib/warnings';
 import StalledList, { nudgeNow } from './components/StalledList';
 import RoutineChecks from './components/RoutineChecks';
@@ -114,10 +113,9 @@ function Cockpit({ user }: { user: User }) {
   const [inbox] = useInbox();
   const mailMeta = useMailMeta();
   const [log, logSync] = useDayLog(today);
-  const recent = useRecentLogs(useMemo(() => last30Days(today), [today]));
 
   // 未完了のすべて（全体の画面用）と、始める日が来ているもの（いつもの画面用）。
-  // 始める日の前のものは、毎朝の一覧にも最優先の候補にも出さない。
+  // 始める日の前のものは、毎朝の一覧に出さない。
   const allOpen = useMemo(
     () => sortTasks(tasks.filter(isOpen), today), [tasks, today],
   );
@@ -131,9 +129,6 @@ function Cockpit({ user }: { user: User }) {
   /* ───── 事前に気づくための注意 ───── */
   // 重なりは始める日の前のものも含めて見る（締め切りは始める日と関係なく来る）。
   const overlaps = useMemo(() => findOverlaps(allOpen, today), [allOpen, today]);
-  const notFocused = useMemo(
-    () => findNotFocused(openTasks, today, recent, log), [openTasks, today, recent, log],
-  );
   // 始める日の前の仕事は「寝ている」のではないので、いつもの一覧に出ているものだけ見る。
   const sleeping = useMemo(() => findSleeping(openTasks, today), [openTasks, today]);
   const review = useMemo(
@@ -164,32 +159,8 @@ function Cockpit({ user }: { user: User }) {
   const working = log.worked ?? calendarSaysWork;
   const eligible = useMemo(() => eligibleRoutines(today, working), [today, working]);
 
-  /* ───── 今日の最優先 ───── */
-  const [skip, setSkip] = useState(0);
-  // 全件から引く。openTasks から引くと「終わった」を押した瞬間に一覧から外れ、
-  // カードが黙って次の候補に入れ替わってしまう（何を閉じたのか分からなくなる）。
-  const chosen = tasks.find((t) => t.id === log.focusTaskId) ?? null;
-
-  // 昨日「手はつけた」で終わった仕事は、今朝いちばんの候補にする。
-  // 手をつけたものを翌日に忘れるのが、いちばんもったいない。
-  const yLog = useYesterdayLog(addDays(today, -1));
-  const carriedOver = useMemo(() => {
-    if (yLog?.focusResult !== 'started' || !yLog.focusTaskId) return null;
-    return openTasks.find((t) => t.id === yLog.focusTaskId) ?? null;
-  }, [yLog, openTasks]);
-
-  // 候補の並び。積み残しがあれば先頭に置き、「別のにする」で普通の順に移る。
-  const candidates = useMemo(() => {
-    if (!carriedOver) return openTasks;
-    return [carriedOver, ...openTasks.filter((t) => t.id !== carriedOver.id)];
-  }, [carriedOver, openTasks]);
-  const candidate = candidates.length ? candidates[skip % candidates.length] : null;
-
-  const streak = useMemo(() => {
-    const days = last30Days(today);
-    const hit = days.filter((d) => (recent[d]?.checked?.length ?? 0) > 0).length;
-    return { hit, of: days.length };
-  }, [recent, today]);
+  /* 今日の最優先は 2026-12-21 に機能ごと外した（先生：決めるのも押すのも面倒で使っていない）。
+     日ごとの記録（focusTaskId など）は消さずに残してある。 */
 
   /* 「ときどき見るもの」（改革の地図・競合の動き）は一番下に折りたたむ。開け閉めは覚えておく。 */
   const [moreOpen, setMoreOpen] = useState<boolean>(() => {
@@ -293,10 +264,6 @@ function Cockpit({ user }: { user: User }) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.key === '?') { setHelp((v) => !v); return; }
-      if (e.key === 'Enter' && logRef.current.focusTaskId) {
-        setFocus(today, { focusResult: 'done' });
-        return;
-      }
       const n = Number(e.key);
       if (n >= 1 && n <= 5) {
         const daily = eligibleRef.current.filter((r) => r.cadence === 'daily');
@@ -464,7 +431,7 @@ function Cockpit({ user }: { user: User }) {
           <div className="card" style={{ marginBottom: 14 }}>
             <SectionTitle>キーボード操作</SectionTitle>
             <p className="sub" style={{ margin: 0 }}>
-              1〜5：定例業務のチェックを切り替え　　Enter：本日の最優先を「完了」にする　　?：この一覧を表示
+              1〜5：定例業務のチェックを切り替え　　?：この一覧を表示
             </p>
           </div>
         )}
@@ -509,7 +476,7 @@ function Cockpit({ user }: { user: User }) {
             onSetWorking={(v) => setWorked(today, v)}
           /></div>
           <div className="slot slot-schedule"><TodaySchedule
-            state={cal} nowHHMM={nowHHMM()} when={log.focusWhen ?? null}
+            state={cal} nowHHMM={nowHHMM()} when={null}
             onLoad={loadCalendar}
           /></div>
         </div>
@@ -534,7 +501,7 @@ function Cockpit({ user }: { user: User }) {
 
         {/* 気をつけること・今週の振り返り。どちらも普段は1行。何も無い日は出ない（2026-12-19 下へ移動） */}
         <div className="slot slot-attn">
-          <Warnings today={today} overlaps={overlaps} notFocused={notFocused} sleeping={sleeping} />
+          <Warnings today={today} overlaps={overlaps} notFocused={[]} sleeping={sleeping} />
           {review && <WeekReviewCard r={review} />}
         </div>
 
@@ -543,29 +510,10 @@ function Cockpit({ user }: { user: User }) {
           <summary>
             <span className="more-title">ときどき見るもの</span>
             <span className="note">
-              本日の最優先・改革の地図・競合の動き{competitorUnseen > 0 && <b className="more-new">（競合の新着 {competitorUnseen}件）</b>}
+              改革の地図・競合の動き{competitorUnseen > 0 && <b className="more-new">（競合の新着 {competitorUnseen}件）</b>}
             </span>
           </summary>
           <div className="more-body">
-            {/* 本日の最優先はあまり使わないので、ここへたたむ（2026-12-19 先生の指摘） */}
-            {tasks.length === 0 ? null : (
-              <div className="more-focus"><FocusCard
-                today={today} candidate={candidate} chosen={chosen} log={log}
-                hasAnyTask={openTasks.length > 0} streak={streak} carriedOver={carriedOver}
-                onChoose={(id) => setFocus(today, { focusTaskId: id, focusResult: null })}
-                onSkip={() => setSkip((s) => s + 1)}
-                onReselect={() => clearFocus(today)}
-                onResult={(r) => {
-                  setFocus(today, { focusResult: r, focusClosed: true });
-                  if (r === 'done' && chosen) updateTask(chosen.id, { doneAt: today });
-                }}
-                onWhen={(w: WhenTag) => setFocus(today, { focusWhen: w })}
-                onCreateFirst={async (title) => {
-                  const id = await addTask({ title, important: true, createdAt: today });
-                  setFocus(today, { focusTaskId: id, focusResult: null });
-                }}
-              /></div>
-            )}
             <RoadmapStrip today={today} onOpen={openRoadmap} />
             <CompetitorNews
               today={today} rows={competitorNews}
