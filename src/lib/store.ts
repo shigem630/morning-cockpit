@@ -9,7 +9,7 @@ import { db } from '../firebase';
 import type {
   CompetitorNews, DayLog, InboxDecision, InboxItem, MailMeta, Mindset, Stalled, Task,
 } from '../types';
-import type { YMD } from './dates';
+import { logicalToday, type YMD } from './dates';
 
 const ROOT = ['cockpit', 'main'] as const;
 export const tasksCol = () => collection(db, ROOT[0], ROOT[1], 'tasks');
@@ -39,6 +39,8 @@ const initialSync: SyncState = {
 function useCollection<T>(
   make: () => ReturnType<typeof collection>,
   key: string,
+  /** 欄が欠けたデータを補う。画面以外（AIやスクリプト）から入ったデータでも画面が落ちないように */
+  fix: (row: T) => T = (row) => row,
 ): [T[], SyncState] {
   const [rows, setRows] = useState<T[]>([]);
   const [sync, setSync] = useState<SyncState>(initialSync);
@@ -48,7 +50,7 @@ function useCollection<T>(
       make(),
       { includeMetadataChanges: true },
       (snap) => {
-        setRows(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T));
+        setRows(snap.docs.map((d) => fix({ id: d.id, ...d.data() } as T)));
         setSync((s) => ({
           pending: snap.docs.filter((d) => d.metadata.hasPendingWrites).length,
           fromCache: snap.metadata.fromCache,
@@ -65,8 +67,23 @@ function useCollection<T>(
   return [rows, sync];
 }
 
-export function useTasks() { return useCollection<Task>(tasksCol, 'tasks'); }
-export function useStalled() { return useCollection<Stalled>(stalledCol, 'stalled'); }
+/** 2026-12-22：nudges の無い1件で画面全体が開かなくなったので、読むときに補う */
+function fixStalled(r: Stalled): Stalled {
+  return {
+    ...r,
+    who: r.who ?? '（相手）',
+    what: r.what ?? '（内容なし）',
+    requestedAt: r.requestedAt ?? r.dueDate ?? logicalToday(),
+    nudges: Array.isArray(r.nudges) ? r.nudges : [],
+  };
+}
+
+function fixTask(t: Task): Task {
+  return { ...t, title: t.title ?? '（題名なし）', createdAt: t.createdAt ?? t.dueDate ?? logicalToday() };
+}
+
+export function useTasks() { return useCollection<Task>(tasksCol, 'tasks', fixTask); }
+export function useStalled() { return useCollection<Stalled>(stalledCol, 'stalled', fixStalled); }
 export function useCompetitorNews() { return useCollection<CompetitorNews>(competitorCol, 'competitorNews'); }
 export function useInbox() { return useCollection<InboxItem>(inboxCol, 'inbox'); }
 export function useMindsets() { return useCollection<Mindset>(mindsetCol, 'mindsets'); }
