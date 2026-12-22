@@ -29,7 +29,7 @@ const GROUPS: { key: InboxGroup; icon: string; label: string }[] = [
 ];
 /** ボタンは欄ごとに最小限（2026-12-18 先生の声「返事待ちは4択に分けられない」「ボタンを減らして」）。
     先生のボール（最優先・約束・すぐ済む）→「やることへ」、相手のボール（返事待ち・任せた）→「見張る」。
-    AIの下書きボタンは、AIにできることがある件にだけ出す。不要は右端の小さな ✕。 */
+    AIの下書きボタンは、AIにできることがある件にだけ出す。自分の件でないものは「私の仕事ではない」「載せなくていい」で閉じる。 */
 const MINE: InboxGroup[] = ['top', 'promise', 'quick'];
 function mainAction(g: InboxGroup): { key: InboxDecision; label: string } {
   return MINE.includes(g)
@@ -39,7 +39,7 @@ function mainAction(g: InboxGroup): { key: InboxDecision; label: string } {
 const DECIDED_LABEL: Record<InboxDecision, string> = {
   self: '✅ やることへ', delegate: '👀 返事待ちへ', ai: '🤖 AIへ', drop: '✕ 不要',
   resolve: '✅ 済み', nudged: '📣 声をかけた', apply: '🗺️ ロードマップに合わせた', link: '🔗 結びつけた', adopt: '🔧 採用',
-  snooze: '⏸️ 保留', cancel: '🛑 やめた', trash: '🗑️ ゴミ箱へ（今夜）', keep: '📌 残す',
+  snooze: '⏸️ 保留', cancel: '🛑 やめた', notmine: '🙅 私の仕事ではない', trash: '🗑️ ゴミ箱へ（今夜）', keep: '📌 残す',
 };
 
 /** ロードマップとのずれの種類ごとのボタン（2026-12-18）。ロードマップを正とする */
@@ -253,12 +253,18 @@ export default function InboxBox({ today, rows, meta, masked, nudgeIds, onDecide
                         )}
                         <button className="ib-btn" onClick={() => onDecide(r, 'cancel')}
                           title="この件はやらないことにした">🛑 やめる</button>
+                        {/* 担当がほかの人の件。上のボタンはどれも「自分の件」が前提だった（2026-12-22 先生の声） */}
+                        <button className="ib-btn" onClick={() => onDecide(r, 'notmine')}
+                          title="担当はほかの人。どこにも入れずに閉じる">🙅 私の仕事ではない</button>
+                        {/* もとは右端の小さな ✕。意味が伝わらなかったので文字にした（2026-12-22） */}
+                        <button className="ib-btn" onClick={() => onDecide(r, 'drop')}
+                          title="お知らせなど。どこにも入れずに閉じる">✕ 載せなくていい</button>
                       </>
                     )}
                     {(MINE.includes(g.key) || (g.key === 'roadmap' && r.roadmapKind === 'missing')) && askWho !== r.id && (
                       <button className="ib-btn" onClick={() => { setAskWho(r.id); setWhoText(''); }}>👥 人に頼む</button>
                     )}
-                    {g.key !== 'nudge' && g.key !== 'cleanup' && (
+                    {(g.key === 'resolved' || g.key === 'improve' || g.key === 'roadmap') && (
                       <button className="ib-x" onClick={() => onDecide(r, 'drop')}
                         title="不要（受信箱から外す）" aria-label="不要">✕</button>
                     )}

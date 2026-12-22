@@ -91,6 +91,8 @@ export type RoadmapKind = 'missing' | 'markDone' | 'dueDiff' | 'stillOpen';
 export type InboxDecision = 'self' | 'delegate' | 'ai' | 'drop' | 'resolve' | 'nudged' | 'apply'
   /** 保留（snoozeUntil の日に受信箱へ戻る）・やめる（2026-12-19） */
   | 'snooze' | 'cancel'
+  /** 私の仕事ではない（担当がほかの人）。どこにも入れずに閉じ、週の振り返りの材料にする（2026-12-22） */
+  | 'notmine'
   /** すでにある同じ項目と結びつける（ロードマップとのずれ） */
   | 'link'
   /** 改善案を採用する（翌晩の夜の仕分けが反映） */
